@@ -1,0 +1,193 @@
+schema_version: "1.0"
+artifact: agent_operating_guide
+artifact_id: repo:agent-operating-guide
+scope:
+  id: scope:repo
+  kind: repo
+  source: /home/ubuntu/tenzu-back
+  docs_path: /home/user/.pi/agent/workspaces/--home-ubuntu-tenzu-back--/docs/agent/api/repo
+status: current
+evidence_mode: observed
+last_validated: "2026-11-28T01:48:59Z"
+owners:
+  primary: null
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:scopes
+    - repo:repo-inventory
+    - repo:validation-baseline
+    - repo:architecture
+    - repo:data-model
+    - repo:invariants
+    - repo:dependency-rules
+    - repo:design-issues
+    - repo:risk-register
+  scopes:
+    - scope:repo
+  contracts: []
+evidence:
+  - id: ev:validation-baseline
+    kind: artifact
+    path: repo/validation-baseline.yaml
+    symbol: null
+    command: null
+    observation: "Validation baseline defines observed/CI commands: manage.py check (passing), pytest (CI), makemigrations --check (CI), ruff/ruff-format/pre-commit, mypy (not gated)."
+    confidence: high
+  - id: ev:invariants
+    kind: artifact
+    path: repo/invariants.yaml
+    symbol: null
+    command: null
+    observation: "Invariants encode permission gating, JWT rotation/blacklist, upload limits, OCC, ordering, retention, and non-root runtime."
+    confidence: high
+  - id: ev:dependency-rules
+    kind: artifact
+    path: repo/dependency-rules.yaml
+    symbol: null
+    command: null
+    observation: "Layering rules and known domain cycles/workflows-stories/projects/workspaces and shared-layer inversion."
+    confidence: high
+  - id: ev:risk-register
+    kind: artifact
+    path: repo/risk-register.yaml
+    symbol: null
+    command: null
+    observation: "Risks include authorization bypass, tenancy isolation, secrets leakage, cascade data loss, and production-readiness."
+    confidence: high
+  - id: ev:support
+    kind: doc
+    path: SUPPORT.md
+    symbol: null
+    command: null
+    observation: "Project is not ready for production in its current state."
+    confidence: high
+  - id: ev:settings
+    kind: source
+    path: src/configurations/settings.py
+    symbol: null
+    command: null
+    observation: "JWT rotation+blacklist, Argon2 hashers, CORS allowlist, Sentry, no metrics endpoint."
+    confidence: high
+  - id: ev:precommit
+    kind: config
+    path: .pre-commit-config.yaml
+    symbol: null
+    command: null
+    observation: "pre-commit hooks: whitespace/EOF, check-yaml, ruff (isort+format), insert-license; mypy commented out."
+    confidence: high
+unknowns:
+  - "No explicit agent policy existed before this guide; operating rules are inferred from code/config/invariants."
+rules:
+  - id: rule:canonical-yaml-first
+    name: "Read canonical YAML before acting"
+    description: "Read repo/*.yaml artifacts before making changes; do not re-scan the whole repository on each task."
+    rationale: "Later passes and safe changes rely on prior structured artifacts as current truth."
+    refs: [repo:architecture, repo:data-model, repo:invariants, repo:dependency-rules, repo:risk-register]
+  - id: rule:canonical-yaml-only
+    name: "Canonical YAML only, no prose docs"
+    description: "Store structured facts only in YAML under the resolved docs root; do not create docs/agent/*.md or scoped prose docs. Root AGENTS.md is the only Markdown interoperability file."
+    rationale: "Structured API contract is the canonical source; prose duplicates drift."
+    refs: [repo:agent-operating-guide]
+  - id: rule:preserve-permission-boundaries
+    name: "Preserve permission and isolation boundaries"
+    description: "Any change to API/websocket handlers must keep permission checks and role-permission dependency validation; never bypass checks."
+    rationale: "Authorization correctness is a high-severity risk."
+    refs: [invariant:permission-gated-realtime, invariant:role-permission-dependencies, risk:authorization-bypass]
+  - id: rule:preserve-auth-semantics
+    name: "Preserve JWT rotation and blacklist semantics"
+    description: "Auth changes must retain access/refresh rotation, blacklist-after-rotation, and Argon2-first hashing."
+    rationale: "Token theft/replay is a high-severity risk."
+    refs: [invariant:jwt-rotation-blacklist, invariant:argon2-passwords, risk:token-theft-replay]
+  - id: rule:preserve-upload-guardrails
+    name: "Preserve file upload guardrails"
+    description: "Keep upload size limits and content-type validation; do not allow unbounded or unvalidated file storage."
+    rationale: "File upload abuse and oversized storage are security/operability risks."
+    refs: [invariant:upload-size-limit, invariant:soft-delete-then-purge, risk:file-upload-abuse]
+  - id: rule:transactional-consistency
+    name: "Use transactional mutation and post-commit side effects"
+    description: "Mutations must use transaction_atomic_async; side effects (events/tasks) must be scheduled post-commit."
+    rationale: "Prevents partial writes and premature event/task emission."
+    refs: [invariant:transactional-side-effects]
+  - id: rule:preserve-concurrency-semantics
+    name: "Preserve OCC and ordering semantics"
+    description: "Model changes must keep version increments and current_version checks for protected attributes, and stable ordering offsets."
+    rationale: "Concurrent updates could corrupt ordering or references."
+    refs: [invariant:optimistic-concurrency, invariant:ordered-collections, invariant:project-scoped-story-ref, risk:concurrency-corruption]
+  - id: rule:migrations-required
+    name: "Model changes require migrations"
+    description: "Every model change must include a migration; CI enforces makemigrations --check."
+    rationale: "Schema drift breaks deployments."
+    refs: [command:makemigrations-check]
+  - id: rule:api-contract-stability
+    name: "Keep API serialization contract stable"
+    description: "Keep camelCase aliases, base64url UUIDs, data/error envelopes, and pagination headers; prefer additive changes."
+    rationale: "Frontend and clients depend on the serialized formats."
+    refs: [invariant:json-response-shape, invariant:service-exception-mapping]
+  - id: rule:no-new-domain-cycles
+    name: "Avoid new domain cycles and shared-layer inversions"
+    description: "Respect layering; prefer services over direct cross-domain model imports; do not add imports from shared layers into domain apps."
+    rationale: "Known cycles/inversions already exist and complicate change."
+    refs: [rule:no-cycles, rule:shared-downward-only, violation:workflows-stories-cycle]
+  - id: rule:secrets-hygiene
+    name: "Never commit secrets"
+    description: "Secrets live in environment variables; only *_sample.env templates are tracked; never commit src/.env or src/dev.env."
+    rationale: "Secret leakage is a medium/high security risk."
+    refs: [issue:secrets-hygiene, risk:secrets-leakage]
+  - id: rule:production-safety
+    name: "Treat the project as not production-ready"
+    description: "Do not assume production hardening, SLOs, or metrics exist; flag production-safety gaps in any deployment-related change."
+    rationale: "SUPPORT.md explicitly states the project is a work in progress."
+    refs: [issue:availability-slo, issue:metrics-gap, risk:production-readiness]
+required_workflows:
+  - id: workflow:read-artifacts
+    name: "Read canonical artifacts"
+    when: "Before any code or artifact change"
+    steps:
+      - "Read repo/scopes.yaml, repo/repo-inventory.yaml, repo/architecture.yaml, repo/data-model.yaml, repo/invariants.yaml, repo/dependency-rules.yaml, repo/design-issues.yaml, repo/risk-register.yaml as relevant."
+      - "Identify owning artifact for the change and referenced records."
+  - id: workflow:validate-change
+    name: "Run validation baseline"
+    when: "Before completing any change"
+    steps:
+      - "python manage.py check --settings=configurations.dev"
+      - "python manage.py makemigrations --check (for model changes)"
+      - "pytest (default suite; requires PostgreSQL)"
+      - "pre-commit run --all-files (ruff/ruff-format/license)"
+    refs: [command:manage-check, command:makemigrations-check, command:pytest, command:pre-commit]
+  - id: workflow:evidence-backfill
+    name: "Backfill evidence for structured records"
+    when: "Writing/updating structured artifacts"
+    steps:
+      - "Attach at least one evidence ref (file/symbol/command/doc observation) per observed record."
+      - "Mark planned/inferred records with low/medium confidence and evidence_mode."
+      - "Validate ID patterns, ref integrity, and deterministic YAML formatting."
+  - id: workflow:production-safety-check
+    name: "Production-safety check"
+    when: "Any deployment, auth, storage, or cascade-deletion change"
+    steps:
+      - "Confirm permission and isolation behavior is unchanged."
+      - "Confirm no secrets are introduced and upload limits remain."
+      - "Confirm migrations are present and destructive cascades have tests/successor handling."
+validation_expectations:
+  commands:
+    - command:manage-check
+    - command:makemigrations-check
+    - command:pytest
+    - command:ruff-lint
+    - command:ruff-format
+    - command:pre-commit
+    - command:mypy
+  minimum_gate: "manage.py check (passing), makemigrations --check for model changes, default pytest suite passing, and pre-commit clean."
+  schema_validation: "After writing YAML, re-read for parse sanity and validate against common + artifact schemas by inspection; check stable ID prefixes and ref integrity."
+  coverage: "CI reports coverage/junit; no local numeric threshold is documented."
+  production_safety: "No production deployment gate exists; treat SUPPORT.md not-ready-for-production warning as authoritative."
+forbidden_shortcuts:
+  - "Do not bypass permission checks in API or websocket handlers."
+  - "Do not disable or remove upload size/content-type limits."
+  - "Do not commit secrets or local .env files."
+  - "Do not skip or fake migrations without explicit justification."
+  - "Do not introduce new domain cycles or import domain apps from shared layers."
+  - "Do not create prose Markdown docs under docs/; only root AGENTS.md is allowed."
+  - "Do not run destructive cascade deletions without tests and successor handling."
+  - "Do not mark structured records current without observed evidence."

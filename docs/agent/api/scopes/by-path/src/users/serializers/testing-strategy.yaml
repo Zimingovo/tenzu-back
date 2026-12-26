@@ -1,0 +1,139 @@
+schema_version: "1.0"
+artifact: testing_strategy
+artifact_id: scope:src/users/serializers/testing-strategy
+scope:
+  id: scope:src/users/serializers
+  kind: path
+  source: /home/ubuntu/tenzu-back/src/users/serializers
+  docs_path: /home/user/.pi/agent/workspaces/--home-ubuntu-tenzu-back--/docs/agent/api/scopes/by-path/src/users/serializers
+status: current
+evidence_mode: mixed
+last_validated: "2026-12-09T01:42:35Z"
+owners:
+  primary: null
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:scopes
+    - repo:validation-baseline
+    - repo:testing-strategy
+    - repo:data-model
+  scopes:
+    - scope:repo
+    - scope:src/users/serializers
+  contracts:
+    - contract:user-nested-serializer
+evidence:
+  - id: ev:contract-test
+    kind: source
+    path: src/tests/contracts/test_user_serialization_contract.py
+    symbol: null
+    command: null
+    observation: "Characterization tests assert C1 nested field set, C2 UserSerializer fields, C3 UserSearchSerializer fields, forbidden-field denylist, alias/encoding, and snapshot parity."
+    confidence: high
+  - id: ev:snapshots
+    kind: source
+    path: src/tests/contracts/snapshots
+    symbol: null
+    command: null
+    observation: "user_nested.json and user_full.json snapshots normalize id to <uuid> and assert the rest of the payload shape."
+    confidence: high
+  - id: ev:git-status-contract
+    kind: command
+    path: null
+    symbol: null
+    command: git status --short
+    observation: "src/tests/contracts/ is untracked; coverage exists only in the working tree."
+    confidence: high
+  - id: ev:pytest-ini
+    kind: config
+    path: src/pytest.ini
+    symbol: null
+    command: null
+    observation: "pytest addopts ignore tests/integration and tests/unit only; tests/contracts is collected by the default run."
+    confidence: high
+unknowns:
+  - "The contract test has not been executed in this pass (requires a PostgreSQL-backed test database)."
+  - "Whether tests/contracts should be split per serializer once more contracts are added is undecided."
+test_structure:
+  - id: test-layer:serialization-contract
+    name: "User serialization contract suite"
+    path: src/tests/contracts/test_user_serialization_contract.py
+    scope: "Frozen field sets, forbidden-field denylist, camelCase aliases, UUIDB64 id encoding, and snapshot parity for UserNestedSerializer/UserSerializer/UserSearchSerializer."
+    count: 7
+    notes: "Present but untracked; uses UPDATE_SNAPSHOTS=1 to regenerate snapshots."
+    evidence: [ev:contract-test, ev:snapshots, ev:git-status-contract]
+quality_attribute_coverage:
+  - attribute: security
+    coverage: partial
+    notes: "test_no_forbidden_field_exposed guards privacy-sensitive fields; denylist is serialization-scoped."
+    evidence: [ev:contract-test]
+    related_refs: [invariant:user-nested-no-forbidden-fields]
+  - attribute: data-integrity
+    coverage: partial
+    notes: "Field-set and snapshot tests preserve the nested response shape and id encoding."
+    evidence: [ev:contract-test, ev:snapshots]
+    related_refs: [contract:user-nested-serializer]
+  - attribute: maintainability
+    coverage: partial
+    notes: "Contract tests localize drift to the serializer instead of leaking into consumer tests."
+    evidence: [ev:contract-test]
+    related_refs: [issue:user-nested-contract-uncovered]
+coverage_gaps:
+  - id: gap:user-nested-field-set
+    description: "No committed test previously asserted UserNestedSerializer field set, aliases, id encoding, or forbidden-field denylist; the untracked contract suite closes this gap once committed."
+    evidence: [ev:git-status-contract]
+    related_refs: [issue:user-nested-contract-uncovered, contract:user-nested-serializer]
+risk_to_test_priorities:
+  - id: priority:user-contract-drift
+    risk_ref: null
+    priority: high
+    test_action: "Keep the characterization suite in the default pytest run so any field add/remove/rename on the shared serializer fails CI."
+    related_refs: [contract:user-nested-serializer, invariant:user-nested-no-forbidden-fields]
+    plan_ref: testplan:user-serialization-contract
+known_blockers:
+  - id: blocker:contract-suite-untracked
+    description: "src/tests/contracts/ is untracked; the characterization coverage is not committed or run in CI until staged."
+    evidence: [ev:git-status-contract]
+  - id: blocker:test-db
+    description: "Running the contract suite requires a PostgreSQL test database (--create-db --reuse-db)."
+    evidence: [ev:pytest-ini]
+operability_checks:
+  - id: op-check:contract-tests
+    name: "User serialization contract tests"
+    command: "pytest tests/contracts/test_user_serialization_contract.py -q --ds=tests.settings_test"
+    expected: "7 tests pass; field sets, denylist, alias/encoding, and snapshots match the contract."
+    evidence: [ev:contract-test]
+test_plans:
+  - id: testplan:user-serialization-contract
+    objective: "Characterize and freeze the cross-domain user serialization contract so any field-set drift, forbidden-field leak, alias change, or id-encoding change fails fast."
+    layer: unit
+    related_refs:
+      - contract:user-nested-serializer
+      - invariant:user-nested-no-forbidden-fields
+      - issue:user-nested-contract-uncovered
+    characterization_cases:
+      - id: testcase:C1
+        name: "UserNestedSerializer field set frozen"
+        assertion: "set(UserNestedSerializer.model_fields) == {id, username, full_name, color, email}"
+      - id: testcase:C2
+        name: "UserSerializer field set frozen"
+        assertion: "set(UserSerializer.model_fields) == NESTED_FIELDS | {lang}"
+      - id: testcase:C3
+        name: "UserSearchSerializer field set frozen"
+        assertion: "set(UserSearchSerializer.model_fields) == NESTED_FIELDS | {user_is_member, user_has_pending_invitation}"
+      - id: testcase:denylist
+        name: "No forbidden field exposed"
+        assertion: "model_fields & FORBIDDEN_FIELDS is empty for nested/user/search serializers"
+      - id: testcase:alias-encoding
+        name: "camelCase aliases and UUIDB64 id"
+        assertion: "payload keys == {id, username, fullName, color, email}; decode_b64str_to_uuid(payload['id']) round-trips"
+      - id: testcase:snapshot-nested
+        name: "Nested payload snapshot parity"
+        assertion: "normalized nested payload equals user_nested.json snapshot"
+      - id: testcase:snapshot-user
+        name: "Full user payload snapshot parity"
+        assertion: "normalized full payload equals user_full.json snapshot"
+    validation_command: "pytest tests/contracts/test_user_serialization_contract.py -q --ds=tests.settings_test"
+    snapshot_update_command: "UPDATE_SNAPSHOTS=1 pytest tests/contracts -q --ds=tests.settings_test"
+    rollback: "Docs-and-tests-only; production code untouched. On a failing characterization test, revert the test/contract artifacts and re-baseline. Regenerate snapshots only after confirming the intended contract, then update contracts.yaml and the test together."

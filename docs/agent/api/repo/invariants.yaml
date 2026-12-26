@@ -1,0 +1,373 @@
+schema_version: "1.0"
+artifact: invariants
+artifact_id: repo:invariants
+scope:
+  id: scope:repo
+  kind: repo
+  source: /home/ubuntu/tenzu-back
+  docs_path: /home/user/.pi/agent/workspaces/--home-ubuntu-tenzu-back--/docs/agent/api/repo
+status: current
+evidence_mode: observed
+last_validated: "2026-11-28T01:25:54Z"
+owners:
+  primary: null
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:scopes
+    - repo:repo-inventory
+    - repo:architecture
+    - repo:data-model
+  scopes:
+    - scope:repo
+  contracts: []
+evidence:
+  - id: ev:base-model
+    kind: source
+    path: src/base/db/models/__init__.py
+    symbol: null
+    command: null
+    observation: "BaseModel uses UUID primary keys via uuid.uuid1(node=settings.UUID_NODE); b64id cached property."
+    confidence: high
+  - id: ev:fields
+    kind: source
+    path: src/base/db/models/fields.py
+    symbol: null
+    command: null
+    observation: "LowerEmailField/LowerCharField/LowerSlugField lowercase values on save."
+    confidence: high
+  - id: ev:user-model
+    kind: source
+    path: src/users/models.py
+    symbol: null
+    command: null
+    observation: "User.username and User.email are unique with indexes."
+    confidence: high
+  - id: ev:memberships-models
+    kind: source
+    path: src/memberships/models.py
+    symbol: null
+    command: null
+    observation: "Membership unique (reference,user) with role FK RESTRICT; Invitation unique (reference,email); Role permissions ArrayField."
+    confidence: high
+  - id: ev:project-models
+    kind: source
+    path: src/projects/projects/models.py
+    symbol: null
+    command: null
+    observation: "Project.save creates a per-project reference sequence via references.create_project_references_sequence."
+    confidence: high
+  - id: ev:workflow-models
+    kind: source
+    path: src/workflows/models.py
+    symbol: null
+    command: null
+    observation: "Workflow unique (project,slug) and sync_slug_on_save; WorkflowStatus ordering by workflow."
+    confidence: high
+  - id: ev:story-models
+    kind: source
+    path: src/stories/stories/models.py
+    symbol: null
+    command: null
+    observation: "Story has unique (project, ref) constraint; ref allocated on save from project sequence."
+    confidence: high
+  - id: ev:story-assignment-models
+    kind: source
+    path: src/stories/assignments/models.py
+    symbol: null
+    command: null
+    observation: "StoryAssignment unique (story, user)."
+    confidence: high
+  - id: ev:occ
+    kind: source
+    path: src/base/occ/repositories.py
+    symbol: null
+    command: null
+    observation: "OCC update increments version and filters by current_version for protected attributes; returns False when nothing updated."
+    confidence: high
+  - id: ev:ordering
+    kind: source
+    path: src/commons/ordering.py
+    symbol: null
+    command: null
+    observation: "OrderedMixin.order default 100; reorder offsets computed between neighbors."
+    confidence: high
+  - id: ev:sequences
+    kind: source
+    path: src/base/db/sequences.py
+    symbol: null
+    command: null
+    observation: "PostgreSQL sequence helpers create/exists/next_value/current_value used for per-project refs."
+    confidence: high
+  - id: ev:project-references
+    kind: source
+    path: src/projects/references/mixins.py
+    symbol: null
+    command: null
+    observation: "ProjectReferenceMixin.ref defaults to 0 and is assigned from get_new_project_reference_id on save; unique (project, ref)."
+    confidence: high
+  - id: ev:permissions
+    kind: source
+    path: src/permissions/choices.py
+    symbol: null
+    command: null
+    observation: "Permission enums declare dependencies (e.g. delete_project requires modify_project); roles store permissions as ArrayField."
+    confidence: high
+  - id: ev:events-actions
+    kind: source
+    path: src/events/actions.py
+    symbol: null
+    command: null
+    observation: "Websocket subscription actions check VIEW permission before subscribing; lost-permissions action unsubscribes."
+    confidence: high
+  - id: ev:settings
+    kind: source
+    path: src/configurations/settings.py
+    symbol: null
+    command: null
+    observation: "NINJA_JWT ROTATE_REFRESH_TOKENS and BLACKLIST_AFTER_ROTATION True; Argon2 hashers; CORS/CSRF from configured URLs; AUTH_USER_MODEL=users.User."
+    confidence: high
+  - id: ev:conf
+    kind: source
+    path: src/configurations/conf/__init__.py
+    symbol: null
+    command: null
+    observation: "MAX_UPLOAD_FILE_SIZE default 100MB; USER_EMAIL_ALLOWED_DOMAINS; invitation lifetime/resend limits; MAX_NUM_WORKFLOWS 8; cron settings for cleanup."
+    confidence: high
+  - id: ev:dockerfile
+    kind: config
+    path: buildrun/docker/tenzu/Dockerfile
+    symbol: null
+    command: null
+    observation: "Production image creates and runs as non-root default-user."
+    confidence: high
+  - id: ev:tx-utils
+    kind: source
+    path: src/commons/utils.py
+    symbol: null
+    command: null
+    observation: "transaction_atomic_async wraps async work in a transaction; transaction_on_commit_async schedules side effects after commit."
+    confidence: high
+  - id: ev:retention-tasks
+    kind: source
+    path: src/users/tasks.py
+    symbol: null
+    command: null
+    observation: "Periodic tasks clean expired users, expired tokens, read notifications, and deleted storage objects."
+    confidence: high
+  - id: ev:conf-retention
+    kind: source
+    path: src/configurations/conf/storage.py
+    symbol: null
+    command: null
+    observation: "Retention defaults: read notifications 120 min, deleted storage objects 90 days, daily cleanup crons."
+    confidence: high
+  - id: ev:file-size
+    kind: source
+    path: src/stories/attachments/api.py
+    symbol: null
+    command: null
+    observation: "Attachment upload uses File[(UploadedFile, {'max_length': settings.MAX_UPLOAD_FILE_SIZE})] to enforce upload size."
+    confidence: high
+  - id: ev:storage-models
+    kind: source
+    path: src/commons/storage/models.py
+    symbol: null
+    command: null
+    observation: "StoragedObject uses deleted_at soft-delete and created_at/deleted_at date indexes."
+    confidence: high
+  - id: ev:exceptions
+    kind: source
+    path: src/base/services/exceptions.py
+    symbol: null
+    command: null
+    observation: "TenzuServiceException is mapped by the Ninja API to a structured 400 error envelope."
+    confidence: high
+  - id: ev:serializers
+    kind: source
+    path: src/base/serializers/__init__.py
+    symbol: null
+    command: null
+    observation: "Schemas alias fields to camelCase and BaseDataModel nests responses under 'data'."
+    confidence: high
+unknowns:
+  - "No database-level CHECK constraints were observed beyond Django unique/index/ArrayField definitions."
+  - "No row-level security or multi-tenancy isolation mechanism is configured at the database layer."
+  - "Invariants are enforced in Python code, not as PostgreSQL triggers or check constraints."
+invariants:
+  - id: invariant:uuid-primary-key
+    name: "UUID primary keys"
+    kind: correctness
+    description: "All domain entities use UUID primary keys; UUIDv1 uses a configurable node to avoid leaking the host MAC address."
+    scope: [entity:user, entity:workspace, entity:project, entity:story]
+    enforcement: "src/base/db/models/__init__.py BaseModel; src/base/utils/uuid.py"
+    status: current
+    evidence: [ev:base-model]
+  - id: invariant:lowercase-identifiers
+    name: "Lowercase email/username/slug"
+    kind: correctness
+    description: "Email, username, and slug fields are lowercased before persistence via LowerEmailField/LowerCharField/LowerSlugField."
+    scope: [entity:user, entity:user-auth-data, entity:project, entity:workflow]
+    enforcement: "src/base/db/models/fields.py"
+    status: current
+    evidence: [ev:fields, ev:user-model]
+  - id: invariant:unique-user-identity
+    name: "Unique user identity"
+    kind: correctness
+    description: "User.username and User.email are unique, ensuring a single identity per login and email."
+    scope: [entity:user]
+    enforcement: "src/users/models.py"
+    status: current
+    evidence: [ev:user-model]
+  - id: invariant:project-scoped-story-ref
+    name: "Per-project story references"
+    kind: correctness
+    description: "Story.ref is unique within a project and allocated from a per-project PostgreSQL sequence."
+    scope: [entity:story, entity:project]
+    enforcement: "src/projects/references/mixins.py; src/base/db/sequences.py; src/projects/projects/models.py"
+    status: current
+    evidence: [ev:story-models, ev:project-references, ev:sequences, ev:project-models]
+  - id: invariant:unique-workflow-slug
+    name: "Unique workflow slug per project"
+    kind: correctness
+    description: "Workflow.slug is unique within a project and synchronized from the name on save."
+    scope: [entity:workflow]
+    enforcement: "src/workflows/models.py"
+    status: current
+    evidence: [ev:workflow-models]
+  - id: invariant:unique-membership-per-scope
+    name: "Unique membership per scope"
+    kind: correctness
+    description: "A user may hold at most one workspace membership and one project membership per scope; role FK is RESTRICT to prevent deleting roles still in use."
+    scope: [entity:workspace-membership, entity:project-membership]
+    enforcement: "src/memberships/models.py MembershipBase metaclass"
+    status: current
+    evidence: [ev:memberships-models]
+  - id: invariant:unique-invitation-email
+    name: "Unique invitation email per scope"
+    kind: correctness
+    description: "An invitation email is unique within a workspace or project, preventing duplicate pending invites."
+    scope: [entity:workspace-invitation, entity:project-invitation]
+    enforcement: "src/memberships/models.py InvitationBase metaclass"
+    status: current
+    evidence: [ev:memberships-models]
+  - id: invariant:role-permission-dependencies
+    name: "Role permission dependency validation"
+    kind: security
+    description: "Permissions declare dependency relations (e.g. delete_project requires modify_project) and roles store permission lists as ArrayField."
+    scope: [entity:workspace-role, entity:project-role]
+    enforcement: "src/permissions/choices.py; src/memberships/models.py RoleBase metaclass"
+    status: current
+    evidence: [ev:permissions, ev:memberships-models]
+  - id: invariant:optimistic-concurrency
+    name: "Optimistic concurrency control"
+    kind: consistency
+    description: "Versioned entities increment their version on update; protected-attribute updates are rejected when current_version does not match."
+    scope: [entity:story]
+    enforcement: "src/base/occ/models.py; src/base/occ/repositories.py"
+    status: current
+    evidence: [ev:occ]
+  - id: invariant:ordered-collections
+    name: "Stable collection ordering"
+    kind: consistency
+    description: "Ordered entities use a BigInteger order (default 100); reorder offsets are computed between neighbors to keep stable ordering."
+    scope: [entity:story, entity:workflow, entity:workflow-status]
+    enforcement: "src/commons/ordering.py"
+    status: current
+    evidence: [ev:ordering]
+  - id: invariant:transactional-side-effects
+    name: "Transactional mutations with post-commit side effects"
+    kind: consistency
+    description: "Mutations run in a DB transaction and side effects (tasks/events) are scheduled only after commit."
+    scope: [entity:project, entity:story]
+    enforcement: "src/commons/utils.py transaction_atomic_async / transaction_on_commit_async"
+    status: current
+    evidence: [ev:tx-utils]
+  - id: invariant:permission-gated-realtime
+    name: "Permission-gated websocket subscriptions"
+    kind: security
+    description: "Clients may subscribe to project/workspace channels only with VIEW permission; permission loss triggers forced unsubscribe."
+    scope: [entity:workspace, entity:project]
+    enforcement: "src/events/actions.py"
+    status: current
+    evidence: [ev:events-actions]
+  - id: invariant:jwt-rotation-blacklist
+    name: "JWT rotation and blacklist"
+    kind: security
+    description: "Refresh tokens are rotated and the previous token blacklisted; expired tokens are flushed periodically."
+    scope: [entity:outstanding-token, entity:blacklisted-token]
+    enforcement: "src/configurations/settings.py; src/ninja_jwt; src/ninja_jwt/tasks.py"
+    status: current
+    evidence: [ev:settings, ev:retention-tasks]
+  - id: invariant:argon2-passwords
+    name: "Argon2 password hashing"
+    kind: security
+    description: "Passwords are hashed with Argon2 first, with weaker hashers only as fallback."
+    scope: [entity:user]
+    enforcement: "src/configurations/settings.py PASSWORD_HASHERS"
+    status: current
+    evidence: [ev:settings]
+  - id: invariant:cors-csrf-allowlist
+    name: "CORS/CSRF origin allowlist"
+    kind: security
+    description: "CORS_ALLOWED_ORIGINS and CSRF_TRUSTED_ORIGINS derive from configured BACKEND_URL/FRONTEND_URL/EXTRA_CORS only."
+    scope: [entity:user]
+    enforcement: "src/configurations/settings.py"
+    status: current
+    evidence: [ev:settings, ev:conf]
+  - id: invariant:upload-size-limit
+    name: "Upload size limit"
+    kind: security
+    description: "Attachment uploads are bounded by MAX_UPLOAD_FILE_SIZE (default 100 MB) enforced at the API boundary."
+    scope: [entity:attachment, entity:storaged-object]
+    enforcement: "src/stories/attachments/api.py; src/configurations/conf/__init__.py"
+    status: current
+    evidence: [ev:file-size, ev:conf]
+  - id: invariant:soft-delete-then-purge
+    name: "Soft-delete then purge for stored objects"
+    kind: retention
+    description: "StoragedObject uses deleted_at soft-delete and is purged 90 days later by a daily task."
+    scope: [entity:storaged-object, entity:attachment]
+    enforcement: "src/commons/storage/models.py; src/commons/storage/tasks.py"
+    status: current
+    evidence: [ev:storage-models, ev:retention-tasks, ev:conf-retention]
+  - id: invariant:notification-retention
+    name: "Read notification retention"
+    kind: retention
+    description: "Read notifications are removed after 120 minutes by an hourly cleanup task."
+    scope: [entity:notification]
+    enforcement: "src/notifications/tasks.py; src/configurations/conf/notifications.py"
+    status: current
+    evidence: [ev:retention-tasks, ev:conf-retention]
+  - id: invariant:expired-identity-cleanup
+    name: "Expired user and token cleanup"
+    kind: retention
+    description: "Expired/unverified users and expired tokens are cleaned daily on cron schedules."
+    scope: [entity:user, entity:outstanding-token]
+    enforcement: "src/users/tasks.py; src/ninja_jwt/tasks.py"
+    status: current
+    evidence: [ev:retention-tasks]
+  - id: invariant:non-root-production
+    name: "Non-root production runtime"
+    kind: operational
+    description: "The production container runs as a non-root user with no home directory and no shell."
+    scope: [entity:user]
+    enforcement: "buildrun/docker/tenzu/Dockerfile"
+    status: current
+    evidence: [ev:dockerfile]
+  - id: invariant:service-exception-mapping
+    name: "Service exception mapping"
+    kind: correctness
+    description: "TenzuServiceException is translated to a structured 400 response with code/detail/msg rather than leaking internals."
+    scope: [entity:user]
+    enforcement: "src/base/services/exceptions.py; src/configurations/api.py"
+    status: current
+    evidence: [ev:exceptions]
+  - id: invariant:json-response-shape
+    name: "Standard JSON response shape"
+    kind: correctness
+    description: "API responses use camelCase field aliases and nest list/detail payloads under a 'data' key."
+    scope: [entity:user]
+    enforcement: "src/base/serializers/__init__.py"
+    status: current
+    evidence: [ev:serializers]

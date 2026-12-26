@@ -1,0 +1,583 @@
+schema_version: "1.0"
+artifact: data_model
+artifact_id: repo:data-model
+scope:
+  id: scope:repo
+  kind: repo
+  source: /home/ubuntu/tenzu-back
+  docs_path: /home/user/.pi/agent/workspaces/--home-ubuntu-tenzu-back--/docs/agent/api/repo
+status: current
+evidence_mode: mixed
+last_validated: "2026-11-28T01:25:54Z"
+owners:
+  primary: null
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:scopes
+    - repo:repo-inventory
+    - repo:architecture
+  scopes:
+    - scope:repo
+  contracts: []
+evidence:
+  - id: ev:base-model
+    kind: source
+    path: src/base/db/models/__init__.py
+    symbol: null
+    command: null
+    observation: "BaseModel provides UUID primary key (uuid.uuid1 with configurable node) and cached b64id property."
+    confidence: high
+  - id: ev:fields
+    kind: source
+    path: src/base/db/models/fields.py
+    symbol: null
+    command: null
+    observation: "LowerEmailField/LowerCharField/LowerSlugField lowercase values before persistence."
+    confidence: high
+  - id: ev:user-model
+    kind: source
+    path: src/users/models.py
+    symbol: null
+    command: null
+    observation: "User: username/email unique, color, is_active, is_superuser, full_name, ToS/privacy acceptance datetimes, lang, date_joined, date_verification; AuthData key/value/extra."
+    confidence: high
+  - id: ev:memberships-models
+    kind: source
+    path: src/memberships/models.py
+    symbol: null
+    command: null
+    observation: "Role/Membership/Invitation abstract metaclasses create concrete tables; Role.permissions ArrayField; Membership unique (reference,user) with role FK RESTRICT; Invitation email/status/resent/revoked fields and unique (reference,email)."
+    confidence: high
+  - id: ev:project-membership-models
+    kind: source
+    path: src/projects/memberships/models.py
+    symbol: null
+    command: null
+    observation: "ProjectRole(reference_model=Project) and ProjectMembership; WorkspaceRole/WorkspaceMembership defined analogously in workspaces.memberships."
+    confidence: high
+  - id: ev:invitation-models
+    kind: source
+    path: src/projects/invitations/models.py
+    symbol: null
+    command: null
+    observation: "ProjectInvitation(reference_model=Project); WorkspaceInvitation(reference_model=Workspace) defined analogously."
+    confidence: high
+  - id: ev:project-models
+    kind: source
+    path: src/projects/projects/models.py
+    symbol: null
+    command: null
+    observation: "Project: name/description/color/logo/landing_page, workspace FK, members M2M through ProjectMembership; ProjectTemplate: roles/workflows/workflow_statuses JSON."
+    confidence: high
+  - id: ev:workspace-models
+    kind: source
+    path: src/workspaces/workspaces/models.py
+    symbol: null
+    command: null
+    observation: "Workspace: name/color, members M2M through WorkspaceMembership; roles and invitations reverse relations."
+    confidence: high
+  - id: ev:workflow-models
+    kind: source
+    path: src/workflows/models.py
+    symbol: null
+    command: null
+    observation: "Workflow: name/slug/order, project FK, unique (project,slug); WorkflowStatus: name/color/order, workflow FK."
+    confidence: high
+  - id: ev:story-models
+    kind: source
+    path: src/stories/stories/models.py
+    symbol: null
+    command: null
+    observation: "Story: title/description, project/workflow/status FKs, assignees M2M through StoryAssignment, ref, version, order, title/description update metadata, related attachments/comments mixins."
+    confidence: high
+  - id: ev:story-assignment-models
+    kind: source
+    path: src/stories/assignments/models.py
+    symbol: null
+    command: null
+    observation: "StoryAssignment: user/story FKs, unique (story,user)."
+    confidence: high
+  - id: ev:attachment-models
+    kind: source
+    path: src/attachments/models.py
+    symbol: null
+    command: null
+    observation: "Attachment: storaged_object FK (RESTRICT), name/content_type/size, generic FK to content object."
+    confidence: high
+  - id: ev:comment-models
+    kind: source
+    path: src/comments/models.py
+    symbol: null
+    command: null
+    observation: "Comment: text, generic FK to content object, created/modified/deleted metadata."
+    confidence: high
+  - id: ev:notification-models
+    kind: source
+    path: src/notifications/models.py
+    symbol: null
+    command: null
+    observation: "Notification: type, owner FK, read_at, content JSONField (DjangoJSONEncoder)."
+    confidence: high
+  - id: ev:storage-models
+    kind: source
+    path: src/commons/storage/models.py
+    symbol: null
+    command: null
+    observation: "StoragedObject: file FileField (obfuscated path), created_at/deleted_at with date indexes."
+    confidence: high
+  - id: ev:token-blacklist-models
+    kind: source
+    path: src/ninja_jwt/token_blacklist/models.py
+    symbol: null
+    command: null
+    observation: "OutstandingToken: user FK (SET_NULL), jti unique, token text, expires_at; BlacklistedToken: OneToOne to OutstandingToken, blacklisted_at."
+    confidence: high
+  - id: ev:serializers
+    kind: source
+    path: src/base/serializers/__init__.py
+    symbol: null
+    command: null
+    observation: "BaseModel serializers use camelCase aliases (to_camel) with populate_by_name; BaseDataModel nests into {data:...}; UUIDB64 and FileField field types."
+    confidence: high
+  - id: ev:uuid
+    kind: source
+    path: src/base/utils/uuid.py
+    symbol: null
+    command: null
+    observation: "UUIDs encoded as unpadded urlsafe base64 strings for API and channel names."
+    confidence: high
+  - id: ev:parsers-renderers
+    kind: source
+    path: src/commons/renderers.py
+    symbol: null
+    command: null
+    observation: "ORJSONParser/ORJSONRenderer produce/consume application/json with orjson."
+    confidence: high
+  - id: ev:occ
+    kind: source
+    path: src/base/occ/repositories.py
+    symbol: null
+    command: null
+    observation: "VersionedMixin.version increments on update; OCC update checks current_version for protected attributes."
+    confidence: high
+  - id: ev:ordering
+    kind: source
+    path: src/commons/ordering.py
+    symbol: null
+    command: null
+    observation: "OrderedMixin.order default 100; reorder offsets computed between neighbors."
+    confidence: high
+  - id: ev:retention-tasks
+    kind: source
+    path: src/users/tasks.py
+    symbol: null
+    command: null
+    observation: "Periodic tasks clean expired users, expired tokens, read notifications, and deleted storage objects."
+    confidence: high
+  - id: ev:conf-retention
+    kind: source
+    path: src/configurations/conf/notifications.py
+    symbol: null
+    command: null
+    observation: "Retention defaults: read notifications 120 min (hourly clean), deleted storage objects 90 days (daily clean), expired users/tokens daily."
+    confidence: high
+  - id: ev:settings
+    kind: source
+    path: src/configurations/settings.py
+    symbol: null
+    command: null
+    observation: "Argon2 password hashers, JWT rotation/blacklist, CORS allowlist, INSTALLED_APPS, AUTH_USER_MODEL=users.User."
+    confidence: high
+unknowns:
+  - "No explicit GDPR/DSAR tooling or data-deletion API was found; only cron-based cleanup tasks exist."
+  - "No database-level encryption of PII beyond standard password hashing and environment-held secrets."
+  - "Exact Django auto-generated table names are not declared in code (no db_table overrides)."
+entities:
+  - id: entity:attachment
+    name: Attachment
+    kind: model
+    table: attachments_attachment
+    description: "File attachment linked to any content object via generic FK; metadata mirrors the underlying stored object."
+    key_fields: [id, name, content_type, size, object_content_type, object_id]
+    relationships:
+      - {to: entity:storaged-object, type: FK, via: storaged_object, on_delete: RESTRICT}
+      - {to: entity:user, type: FK, via: created_by, on_delete: SET_NULL}
+    constraints: ["index (object_content_type, object_id)"]
+    data_classification: "business data (file metadata); underlying file may be sensitive"
+    retention_class: "follows StoragedObject soft-delete and 90-day cleanup"
+    evidence: [ev:attachment-models]
+  - id: entity:blacklisted-token
+    name: BlacklistedToken
+    kind: token
+    table: null
+    description: "Marks a rotated/revoked JWT as blacklisted via one-to-one link to OutstandingToken."
+    key_fields: [id, token, blacklisted_at]
+    relationships:
+      - {to: entity:outstanding-token, type: OneToOne, via: token, on_delete: CASCADE}
+    constraints: ["one-to-one with outstanding token"]
+    data_classification: "sensitive (JWT material)"
+    retention_class: "expired tokens flushed periodically"
+    evidence: [ev:token-blacklist-models]
+  - id: entity:comment
+    name: Comment
+    kind: model
+    table: comments_comment
+    description: "Polymorphic comment attached to a content object (e.g. a story) via generic FK."
+    key_fields: [id, text, object_content_type, object_id]
+    relationships:
+      - {to: entity:user, type: FK, via: created_by, on_delete: SET_NULL}
+    constraints: ["index (object_content_type, object_id)"]
+    data_classification: "business data (user-generated text)"
+    retention_class: null
+    evidence: [ev:comment-models]
+  - id: entity:notification
+    name: Notification
+    kind: model
+    table: notifications_notification
+    description: "Per-user notification with typed JSON content and read timestamp."
+    key_fields: [id, type, owner_id, read_at, content]
+    relationships:
+      - {to: entity:user, type: FK, via: owner, on_delete: CASCADE}
+      - {to: entity:user, type: FK, via: created_by, on_delete: SET_NULL}
+    constraints: ["index (owner)", "index (owner, read_at)"]
+    data_classification: "business data (derived from project activity)"
+    retention_class: "read notifications cleaned after 120 minutes"
+    evidence: [ev:notification-models, ev:retention-tasks, ev:conf-retention]
+  - id: entity:outstanding-token
+    name: OutstandingToken
+    kind: token
+    table: null
+    description: "Records issued JWT refresh tokens so they can be blacklisted on rotation."
+    key_fields: [id, user_id, jti, token, created_at, expires_at]
+    relationships:
+      - {to: entity:user, type: FK, via: user, on_delete: SET_NULL}
+    constraints: ["jti unique"]
+    data_classification: "sensitive (JWT material)"
+    retention_class: "expired tokens flushed periodically"
+    evidence: [ev:token-blacklist-models]
+  - id: entity:project
+    name: Project
+    kind: model
+    table: projects_project
+    description: "A project space within a workspace; owns workflows, stories, roles, members, and invitations."
+    key_fields: [id, name, description, color, logo, landing_page, workspace_id]
+    relationships:
+      - {to: entity:workspace, type: FK, via: workspace, on_delete: CASCADE}
+      - {to: entity:user, type: FK, via: created_by, on_delete: SET_NULL}
+      - {to: entity:project-membership, type: reverse-M2M-through, via: members}
+      - {to: entity:project-role, type: reverse-FK, via: roles}
+      - {to: entity:project-invitation, type: reverse-FK, via: invitations}
+    constraints: ["index (workspace, id)"]
+    data_classification: "business data (project metadata)"
+    retention_class: null
+    evidence: [ev:project-models]
+  - id: entity:project-invitation
+    name: ProjectInvitation
+    kind: model
+    table: projects_invitations_projectinvitation
+    description: "Pending/accepted/revoked/denied invitation to a project, carrying an email and role."
+    key_fields: [id, project_id, role_id, user_id, email, status, num_emails_sent, resent_at, revoked_at]
+    relationships:
+      - {to: entity:project, type: FK, via: project, on_delete: CASCADE}
+      - {to: entity:project-role, type: FK, via: role, on_delete: RESTRICT}
+      - {to: entity:user, type: FK, via: user, on_delete: CASCADE}
+      - {to: entity:user, type: FK, via: invited_by, on_delete: SET_NULL}
+    constraints: ["unique (project, email)", "index (project, email)", "index (project, user)"]
+    data_classification: "PII (invitee email)"
+    retention_class: "lifetime-limited (default 4 days) with resend limit"
+    evidence: [ev:invitation-models, ev:memberships-models]
+  - id: entity:project-membership
+    name: ProjectMembership
+    kind: through
+    table: projects_memberships_projectmembership
+    description: "Through table linking a user to a project with a role."
+    key_fields: [id, project_id, user_id, role_id, created_at]
+    relationships:
+      - {to: entity:project, type: FK, via: project, on_delete: CASCADE}
+      - {to: entity:user, type: FK, via: user, on_delete: CASCADE}
+      - {to: entity:project-role, type: FK, via: role, on_delete: RESTRICT}
+    constraints: ["unique (project, user)", "index (project, user)"]
+    data_classification: "business + PII (user-project association)"
+    retention_class: null
+    evidence: [ev:project-membership-models, ev:memberships-models]
+  - id: entity:project-role
+    name: ProjectRole
+    kind: model
+    table: projects_memberships_projectrole
+    description: "A named role within a project with a permission list; owner/editable flags and ordering."
+    key_fields: [id, project_id, name, slug, permissions, order, is_owner, editable]
+    relationships:
+      - {to: entity:project, type: FK, via: project, on_delete: CASCADE}
+      - {to: entity:user, type: M2M-through, via: users, through: entity:project-membership}
+    constraints: ["unique (project, slug)", "unique (project, name)", "index (project, slug)"]
+    data_classification: "business data (authorization config)"
+    retention_class: null
+    evidence: [ev:project-membership-models, ev:memberships-models]
+  - id: entity:project-template
+    name: ProjectTemplate
+    kind: model
+    table: projects_projecttemplate
+    description: "Seed template defining default roles, workflows, and workflow statuses as JSON."
+    key_fields: [id, name, slug, roles, workflows, workflow_statuses]
+    relationships: []
+    constraints: ["slug unique", "index (slug)"]
+    data_classification: "business data (template configuration)"
+    retention_class: null
+    evidence: [ev:project-models]
+  - id: entity:storaged-object
+    name: StoragedObject
+    kind: model
+    table: storage_storagedobject
+    description: "A stored file (attachment/media) with obfuscated path and soft-delete metadata."
+    key_fields: [id, file, created_at, deleted_at]
+    relationships: []
+    constraints: ["date indexes on created_at/deleted_at"]
+    data_classification: "sensitive (user-uploaded files)"
+    retention_class: "soft-deleted objects cleaned after 90 days"
+    evidence: [ev:storage-models, ev:retention-tasks, ev:conf-retention]
+  - id: entity:story
+    name: Story
+    kind: model
+    table: stories_story
+    description: "Kanban story/card with per-project ref, workflow/status placement, ordering, versioning, assignments, comments, and attachments."
+    key_fields: [id, ref, title, description, project_id, workflow_id, status_id, version, order]
+    relationships:
+      - {to: entity:project, type: FK, via: project, on_delete: CASCADE}
+      - {to: entity:workflow, type: FK, via: workflow, on_delete: CASCADE}
+      - {to: entity:workflow-status, type: FK, via: status, on_delete: CASCADE}
+      - {to: entity:user, type: FK, via: created_by, on_delete: SET_NULL}
+      - {to: entity:story-assignment, type: reverse-M2M-through, via: assignees}
+    constraints: ["unique (project, ref)", "index (project, ref)"]
+    data_classification: "business data (project work content)"
+    retention_class: null
+    evidence: [ev:story-models, ev:occ, ev:ordering]
+  - id: entity:story-assignment
+    name: StoryAssignment
+    kind: through
+    table: stories_assignments_storyassignment
+    description: "Through table linking a user as assignee of a story."
+    key_fields: [id, story_id, user_id, created_at]
+    relationships:
+      - {to: entity:story, type: FK, via: story, on_delete: CASCADE}
+      - {to: entity:user, type: FK, via: user, on_delete: CASCADE}
+    constraints: ["unique (story, user)", "index (story, user)"]
+    data_classification: "business data (assignment)"
+    retention_class: null
+    evidence: [ev:story-assignment-models]
+  - id: entity:user
+    name: User
+    kind: model
+    table: users_user
+    description: "Django custom user (AUTH_USER_MODEL) with email/username auth, profile color, language, and terms/privacy acceptance timestamps."
+    key_fields: [id, username, email, color, is_active, is_superuser, full_name, lang, date_joined, date_verification]
+    relationships:
+      - {to: entity:user-auth-data, type: reverse-FK, via: auth_data}
+    constraints: ["username unique + index", "email unique + index"]
+    data_classification: "sensitive PII (email, full_name, password hash, consent timestamps)"
+    retention_class: "expired/unverified users cleaned daily"
+    evidence: [ev:user-model, ev:base-model, ev:fields, ev:settings, ev:retention-tasks]
+  - id: entity:user-auth-data
+    name: AuthData
+    kind: model
+    table: users_authdata
+    description: "Key/value store for external auth identifiers (e.g. OAuth social ids) linked to a user."
+    key_fields: [id, user_id, key, value, extra]
+    relationships:
+      - {to: entity:user, type: FK, via: user, on_delete: CASCADE}
+    constraints: ["unique (user, key)", "index (user, key)"]
+    data_classification: "sensitive (OAuth identifiers/auth data)"
+    retention_class: null
+    evidence: [ev:user-model]
+  - id: entity:workflow
+    name: Workflow
+    kind: model
+    table: workflows_workflow
+    description: "A kanban workflow (column group) within a project, with ordered statuses."
+    key_fields: [id, name, slug, order, project_id]
+    relationships:
+      - {to: entity:project, type: FK, via: project, on_delete: CASCADE}
+      - {to: entity:workflow-status, type: reverse-FK, via: statuses}
+    constraints: ["unique (project, slug)", "index (project, slug)"]
+    data_classification: "business data (workflow configuration)"
+    retention_class: null
+    evidence: [ev:workflow-models, ev:ordering]
+  - id: entity:workflow-status
+    name: WorkflowStatus
+    kind: model
+    table: workflows_workflowstatus
+    description: "A kanban column/status within a workflow."
+    key_fields: [id, name, color, order, workflow_id]
+    relationships:
+      - {to: entity:workflow, type: FK, via: workflow, on_delete: CASCADE}
+    constraints: ["unique (workflow, id)", "index (workflow, id)"]
+    data_classification: "business data (status configuration)"
+    retention_class: null
+    evidence: [ev:workflow-models, ev:ordering]
+  - id: entity:workspace
+    name: Workspace
+    kind: model
+    table: workspaces_workspace
+    description: "Top-level container for multiple projects, with members, roles, and invitations."
+    key_fields: [id, name, color]
+    relationships:
+      - {to: entity:user, type: FK, via: created_by, on_delete: SET_NULL}
+      - {to: entity:workspace-membership, type: reverse-M2M-through, via: members}
+      - {to: entity:workspace-role, type: reverse-FK, via: roles}
+      - {to: entity:workspace-invitation, type: reverse-FK, via: invitations}
+    constraints: []
+    data_classification: "business data (workspace metadata)"
+    retention_class: null
+    evidence: [ev:workspace-models]
+  - id: entity:workspace-invitation
+    name: WorkspaceInvitation
+    kind: model
+    table: workspaces_invitations_workspaceinvitation
+    description: "Invitation to a workspace carrying an email and role."
+    key_fields: [id, workspace_id, role_id, user_id, email, status, num_emails_sent, resent_at, revoked_at]
+    relationships:
+      - {to: entity:workspace, type: FK, via: workspace, on_delete: CASCADE}
+      - {to: entity:workspace-role, type: FK, via: role, on_delete: RESTRICT}
+      - {to: entity:user, type: FK, via: user, on_delete: CASCADE}
+      - {to: entity:user, type: FK, via: invited_by, on_delete: SET_NULL}
+    constraints: ["unique (workspace, email)", "index (workspace, email)", "index (workspace, user)"]
+    data_classification: "PII (invitee email)"
+    retention_class: "lifetime-limited (default 4 days) with resend limit"
+    evidence: [ev:invitation-models, ev:memberships-models]
+  - id: entity:workspace-membership
+    name: WorkspaceMembership
+    kind: through
+    table: workspaces_memberships_workspacemembership
+    description: "Through table linking a user to a workspace with a role."
+    key_fields: [id, workspace_id, user_id, role_id, created_at]
+    relationships:
+      - {to: entity:workspace, type: FK, via: workspace, on_delete: CASCADE}
+      - {to: entity:user, type: FK, via: user, on_delete: CASCADE}
+      - {to: entity:workspace-role, type: FK, via: role, on_delete: RESTRICT}
+    constraints: ["unique (workspace, user)", "index (workspace, user)"]
+    data_classification: "business + PII (user-workspace association)"
+    retention_class: null
+    evidence: [ev:project-membership-models, ev:memberships-models]
+  - id: entity:workspace-role
+    name: WorkspaceRole
+    kind: model
+    table: workspaces_memberships_workspacerole
+    description: "A named role within a workspace with a permission list; owner/editable flags and ordering."
+    key_fields: [id, workspace_id, name, slug, permissions, order, is_owner, editable]
+    relationships:
+      - {to: entity:workspace, type: FK, via: workspace, on_delete: CASCADE}
+      - {to: entity:user, type: M2M-through, via: users, through: entity:workspace-membership}
+    constraints: ["unique (workspace, slug)", "unique (workspace, name)", "index (workspace, slug)"]
+    data_classification: "business data (authorization config)"
+    retention_class: null
+    evidence: [ev:project-membership-models, ev:memberships-models]
+lifecycles:
+  - id: lifecycle:user
+    entity: entity:user
+    states: [unverified, active, superuser]
+    transitions:
+      - "created inactive (is_active False) -> verified via email/verification (date_verification set)"
+      - "password reset via time-limited token (default 2h)"
+      - "expired/unverified users removed by daily clean_expired_users task"
+    retention_notes: "CLEAN_EXPIRED_USERS_CRON default '0 0 * * *'"
+    evidence: [ev:user-model, ev:retention-tasks, ev:conf-retention]
+  - id: lifecycle:invitation
+    entity: entity:project-invitation
+    states: [pending, accepted, revoked, denied]
+    transitions:
+      - "pending -> accepted on user acceptance"
+      - "pending -> revoked by invited/resent/revoked user with metadata"
+      - "pending -> denied"
+      - "resend limited (100 per 10 minutes) with num_emails_sent tracking"
+    retention_notes: "GENERAL_INVITATION_LIFETIME default 4 days"
+    evidence: [ev:memberships-models, ev:invitation-models]
+  - id: lifecycle:membership
+    entity: entity:project-membership
+    states: [active, removed]
+    transitions:
+      - "created with a role; unique per (project,user)"
+      - "role FK RESTRICT prevents deleting a role still in use"
+      - "project membership deletion may name a successor for owned content"
+    retention_notes: null
+    evidence: [ev:memberships-models, ev:project-membership-models]
+  - id: lifecycle:story
+    entity: entity:story
+    states: [created, ordered, versioned, moved]
+    transitions:
+      - "created with ref from per-project sequence and default version 1/order 100"
+      - "moved between workflow statuses; reordered via offset calculation"
+      - "updates bump version; title/description update metadata tracked"
+    retention_notes: null
+    evidence: [ev:story-models, ev:occ, ev:ordering]
+  - id: lifecycle:notification
+    entity: entity:notification
+    states: [unread, read, cleaned]
+    transitions:
+      - "created via notify_users and emitted as realtime event"
+      - "read_at set on read"
+      - "read notifications removed after 120 minutes by hourly task"
+    retention_notes: "MINUTES_TO_STORE_READ_NOTIFICATIONS default 120"
+    evidence: [ev:notification-models, ev:retention-tasks, ev:conf-retention]
+  - id: lifecycle:storaged-object
+    entity: entity:storaged-object
+    states: [active, soft-deleted, cleaned]
+    transitions:
+      - "created on upload with obfuscated path"
+      - "soft-deleted via deleted_at"
+      - "purged after 90 days by daily task"
+    retention_notes: "DAYS_TO_STORE_DELETED_STORAGED_OBJECTS default 90"
+    evidence: [ev:storage-models, ev:retention-tasks, ev:conf-retention]
+  - id: lifecycle:jwt-token
+    entity: entity:outstanding-token
+    states: [outstanding, blacklisted, expired]
+    transitions:
+      - "refresh token recorded as outstanding"
+      - "rotation blacklists the old token (blacklist_after_rotation)"
+      - "expired tokens flushed daily"
+    retention_notes: "CLEAN_EXPIRED_TOKENS_CRON default '0 0 * * *'"
+    evidence: [ev:token-blacklist-models, ev:retention-tasks, ev:conf-retention]
+serialized_formats:
+  - id: format:json-api
+    name: "JSON API (application/json)"
+    description: "ORJSONParser/ORJSONRenderer use orjson for request/response bodies."
+    evidence: [ev:parsers-renderers]
+  - id: format:camelcase-schema
+    name: "camelCase API fields"
+    description: "Ninja/pydantic schemas alias fields to camelCase (to_camel, populate_by_name True)."
+    evidence: [ev:serializers]
+  - id: format:uuid-b64
+    name: "Base64url UUIDs"
+    description: "UUID primary keys serialized as unpadded urlsafe base64 strings (UUIDB64); channel names use the same b64id form."
+    evidence: [ev:uuid, ev:serializers]
+  - id: format:data-envelope
+    name: "Data envelope"
+    description: "REST responses nest payloads under a 'data' key via BaseDataModel."
+    evidence: [ev:serializers]
+  - id: format:error-envelope
+    name: "Error envelope"
+    description: "Errors shaped as {error: {code, detail, msg}} with HTTP status codes."
+    evidence: [ev:parsers-renderers]
+  - id: format:pagination-headers
+    name: "Pagination headers"
+    description: "Pagination-Offset and Pagination-Limit response headers; offset/limit query params."
+    evidence: [ev:serializers]
+  - id: format:datetime-utc
+    name: "UTC datetimes"
+    description: "Datetimes stored/returned in UTC (TIME_ZONE=UTC, USE_TZ=True); DjangoJSONEncoder for JSONField content."
+    evidence: [ev:settings]
+retention_notes:
+  - "Read notifications are cleaned 120 minutes after read (hourly cron at minute 30)."
+  - "Soft-deleted storage objects are purged after 90 days (daily cron at 04:00)."
+  - "Expired users are cleaned daily; expired JWTs are flushed daily."
+  - "No explicit retention policy was found for projects, stories, comments, roles, or memberships."
+compliance_notes:
+  - "AGPL-3.0 licensing with per-file license headers enforced by pre-commit."
+  - "PII handled: user email/full_name, OAuth identifiers (AuthData), invitation emails, and user-uploaded files; no GDPR/DSAR deletion flow found."
+  - "Terms of service and privacy policy acceptance are tracked separately as datetimes and can be made required via REQUIRED_TERMS."
+  - "Password hashing uses Argon2 with weaker fallbacks; secrets and signing keys come from environment only."
+  - "USER_EMAIL_ALLOWED_DOMAINS can restrict signup email domains when configured."
+sensitive_data_notes:
+  - "Trust boundary: JWT tokens and OAuth identifiers must never be logged; token material is blacklisted, not deleted immediately."
+  - "Trust boundary: invitation emails are PII and are uniqueness-constrained per workspace/project."
+  - "Trust boundary: uploaded files are stored in S3/MinIO and referenced by StoragedObject; deletion is soft and delayed (90 days)."
+  - "These boundaries should be referenced by later data-flow and risk artifacts for sensitive-data handling."

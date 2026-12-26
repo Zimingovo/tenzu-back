@@ -1,0 +1,217 @@
+schema_version: "1.0"
+artifact: validation_baseline
+artifact_id: repo:validation-baseline
+scope:
+  id: scope:repo
+  kind: repo
+  source: /home/ubuntu/tenzu-back
+  docs_path: /home/user/.pi/agent/workspaces/--home-ubuntu-tenzu-back--/docs/agent/api/repo
+status: current
+evidence_mode: observed
+last_validated: "2026-11-28T01:16:12Z"
+owners:
+  primary: null
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:repo-inventory
+  scopes:
+    - scope:repo
+  contracts: []
+evidence:
+  - id: ev:gitlab-ci
+    kind: config
+    path: .gitlab-ci.yml
+    symbol: null
+    command: null
+    observation: "CI test job runs pytest with coverage/junit; check_migration job runs 'python manage.py makemigrations --check'."
+    confidence: high
+  - id: ev:pytest-ini
+    kind: config
+    path: src/pytest.ini
+    symbol: null
+    command: null
+    observation: "pytest addopts: -vvv --reuse-db --create-db --ignore=tests/integration --ignore=tests/unit --ds=tests.settings_test -n auto."
+    confidence: high
+  - id: ev:precommit
+    kind: config
+    path: .pre-commit-config.yaml
+    symbol: null
+    command: null
+    observation: "pre-commit hooks: ruff (isort), ruff-format, whitespace/EOF fixes, check-yaml, insert-license; mypy hook commented out."
+    confidence: high
+  - id: ev:mypy-ini
+    kind: config
+    path: .mypy.ini
+    symbol: null
+    command: null
+    observation: "Strict mypy config exists but is not wired into pre-commit or CI."
+    confidence: high
+  - id: ev:taskfile
+    kind: config
+    path: buildrun/docker/docker-compose/dev-env/Taskfile.yml
+    symbol: null
+    command: null
+    observation: "task test runs pytest inside the tenzu-back container; task manage wraps manage.py; init-app runs migrate/loaddata/load_sampledata/i18n compile."
+    confidence: high
+  - id: ev:install
+    kind: doc
+    path: INSTALL.md
+    symbol: null
+    command: null
+    observation: "Dev setup is internal-only: assumes biru.ovh domain and OVH endpoint; secrets.env/caddy.env required."
+    confidence: high
+  - id: ev:manage-check
+    kind: command
+    path: src/manage.py
+    symbol: null
+    command: "TENZU_SECRET_KEY=test TENZU_TOKENS__SIGNING_KEY=test TENZU_DEBUG=True python manage.py check --settings=configurations.dev"
+    observation: "System check identified no issues (0 silenced)."
+    confidence: high
+  - id: ev:pytest-collect
+    kind: command
+    path: src/pytest.ini
+    symbol: null
+    command: "TENZU_SECRET_KEY=test TENZU_TOKENS__SIGNING_KEY=test TENZU_DEBUG=True python -m pytest --collect-only -q --ds=tests.settings_test"
+    observation: "1247 tests collected in 3.20s (default suites)."
+    confidence: high
+  - id: ev:contract-test
+    kind: source
+    path: src/tests/contracts/test_user_serialization_contract.py
+    symbol: null
+    command: null
+    observation: "Untracked characterization suite asserts UserNestedSerializer/UserSerializer/UserSearchSerializer field sets, forbidden-field denylist, aliases, id encoding, and snapshots."
+    confidence: high
+  - id: ev:git-status
+    kind: command
+    path: null
+    symbol: null
+    command: git status --short
+    observation: "Untracked: src/.env, src/dev.env, src/configurations/conf/auth.py, src/locale/zh_Hans/."
+    confidence: high
+unknowns:
+  - "Full pytest execution status is not observed in this pass (requires a running PostgreSQL database)."
+  - "mypy result across the codebase is unknown; strict config exists but no gate runs it."
+commands:
+  - id: command:manage-check
+    name: manage.py check
+    command: "python manage.py check --settings=configurations.dev"
+    cwd: src
+    status: passing
+    last_run: "2026-11-28T01:16:12Z"
+    notes: "Observed passing with 0 issues under dev settings with dummy SECRET_KEY/TOKENS__SIGNING_KEY."
+    evidence: [ev:manage-check]
+  - id: command:pytest-collect-only
+    name: pytest collect-only
+    command: "pytest --collect-only -q --ds=tests.settings_test"
+    cwd: src
+    status: passing
+    last_run: "2026-11-28T01:16:12Z"
+    notes: "Observed 1247 tests collected from default (non-ignored) suites."
+    evidence: [ev:pytest-collect]
+  - id: command:pytest
+    name: pytest
+    command: "pytest . --cov --cov-report=xml:coverage-report.xml --cov-report=term --no-cov-on-fail --junitxml=pytest-report.xml --cov-config=.coveragerc"
+    cwd: src
+    status: not_run
+    last_run: null
+    notes: "CI-configured; requires PostgreSQL (--create-db --reuse-db). Not executed in this pass."
+    evidence: [ev:gitlab-ci, ev:pytest-ini]
+  - id: command:pytest-contract
+    name: pytest user serialization contract
+    command: "pytest tests/contracts/test_user_serialization_contract.py -q --ds=tests.settings_test"
+    cwd: src
+    status: not_run
+    last_run: null
+    notes: "Characterization tests for contract:user-nested-serializer; requires PostgreSQL. Suite is untracked in the working tree."
+    evidence: [ev:contract-test, ev:gitlab-ci]
+  - id: command:makemigrations-check
+    name: makemigrations --check
+    command: "python manage.py makemigrations --check"
+    cwd: src
+    status: not_run
+    last_run: null
+    notes: "CI check_migration job; requires DB. Not executed in this pass."
+    evidence: [ev:gitlab-ci]
+  - id: command:pre-commit
+    name: pre-commit
+    command: "pre-commit run --all-files"
+    cwd: "."
+    status: not_run
+    last_run: null
+    notes: "Runs whitespace/EOF, check-yaml, ruff, ruff-format, insert-license hooks."
+    evidence: [ev:precommit]
+  - id: command:ruff-lint
+    name: ruff lint
+    command: "ruff --select=I --fix"
+    cwd: src
+    status: not_run
+    last_run: null
+    notes: "Import-sorting lint; available via pre-commit (ruff not in python deps)."
+    evidence: [ev:precommit]
+  - id: command:ruff-format
+    name: ruff format
+    command: "ruff-format"
+    cwd: src
+    status: not_run
+    last_run: null
+    notes: "Formatter; available via pre-commit."
+    evidence: [ev:precommit]
+  - id: command:mypy
+    name: mypy
+    command: "mypy --config-file=.mypy.ini src"
+    cwd: "."
+    status: not_run
+    last_run: null
+    notes: "Strict config present but the pre-commit hook is commented out and no CI gate runs it."
+    evidence: [ev:mypy-ini, ev:precommit]
+  - id: command:compile-dep
+    name: compile-deps
+    command: "uv pip compile --output-file requirements/devel.txt requirements/devel.in && uv pip compile --output-file requirements/prod.txt requirements/prod.in"
+    cwd: buildrun/docker/tenzu/requirements
+    status: not_run
+    last_run: null
+    notes: "Dependency lock regeneration; not run in this pass."
+    evidence: [ev:taskfile]
+blockers:
+  - id: blocker:generic-install
+    kind: environment
+    severity: medium
+    description: "INSTALL.md documents an internal-only dev setup that assumes biru.ovh domain ownership and an OVH endpoint; generic local install is not yet documented."
+    evidence: [ev:install]
+  - id: blocker:test-db
+    kind: environment
+    severity: low
+    description: "Full pytest run requires a PostgreSQL database (addopts --create-db --reuse-db); CI provides postgres:17 service, local run needs Docker or local postgres."
+    evidence: [ev:gitlab-ci, ev:pytest-ini]
+  - id: blocker:secrets-required
+    kind: configuration
+    severity: medium
+    description: "Runtime requires unversioned secrets (secrets.env, caddy.env) plus SECRET_KEY and TOKENS__SIGNING_KEY; src/.env and src/dev.env are untracked working-tree files."
+    evidence: [ev:install, ev:git-status]
+  - id: blocker:mypy-not-gated
+    kind: quality-gate
+    severity: low
+    description: "mypy strict config exists but is not enforced by pre-commit (hook commented out) or CI."
+    evidence: [ev:mypy-ini, ev:precommit]
+  - id: blocker:integration-unit-ignored
+    kind: quality-gate
+    severity: low
+    description: "pytest addopts ignore tests/integration and tests/unit (33 unit + 9 integration modules), so the default CI test job does not run those suites."
+    evidence: [ev:pytest-ini]
+  - id: blocker:wip-untracked
+    kind: work-in-progress
+    severity: low
+    description: "Uncommitted WIP in working tree: LDAP/account settings (conf/auth.py, not wired), zh_Hans locale, and local .env files."
+    evidence: [ev:git-status]
+recommended_order:
+  - command:manage-check
+  - command:pytest-collect-only
+  - command:makemigrations-check
+  - command:pytest
+  - command:pytest-contract
+  - command:ruff-lint
+  - command:ruff-format
+  - command:pre-commit
+  - command:mypy
+  - command:compile-dep

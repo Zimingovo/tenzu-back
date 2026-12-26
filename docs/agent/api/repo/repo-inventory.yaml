@@ -1,0 +1,570 @@
+schema_version: "1.0"
+artifact: repo_inventory
+artifact_id: repo:repo-inventory
+scope:
+  id: scope:repo
+  kind: repo
+  source: /home/ubuntu/tenzu-back
+  docs_path: /home/user/.pi/agent/workspaces/--home-ubuntu-tenzu-back--/docs/agent/api/repo
+status: current
+evidence_mode: observed
+last_validated: "2026-11-28T01:16:12Z"
+owners:
+  primary: null
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:scopes
+  scopes:
+    - scope:repo
+  contracts: []
+evidence:
+  - id: ev:readme
+    kind: doc
+    path: README.md
+    symbol: null
+    command: null
+    observation: "README: Tenzu is an open-source companion tool to launch digital projects; mission to help project teams share knowledge/learnings; features project spaces (workspaces) and kanban with custom statuses; built with Python/Django/Django Ninja; frontend in separate tenzu-front repo."
+    confidence: high
+  - id: ev:support
+    kind: doc
+    path: SUPPORT.md
+    symbol: null
+    command: null
+    observation: "SUPPORT.md: program should not be used in production in its current state; still a work in progress."
+    confidence: high
+  - id: ev:security
+    kind: doc
+    path: SECURITY.md
+    symbol: null
+    command: null
+    observation: "SECURITY.md: only versions >= 1.0 supported; security reporting via GitHub advisories or ask@tenzu.net."
+    confidence: high
+  - id: ev:install
+    kind: doc
+    path: INSTALL.md
+    symbol: null
+    command: null
+    observation: "INSTALL.md: dev setup is internal-only (assumes biru.ovh domain and OVH endpoint); uses Docker, go-task Taskfile, brew; requires secrets.env and caddy.env; init via 'task init-app'."
+    confidence: high
+  - id: ev:contributing
+    kind: doc
+    path: CONTRIBUTING.md
+    symbol: null
+    command: null
+    observation: "CONTRIBUTING.md: Tenzu is not yet ready to receive source code contributions."
+    confidence: high
+  - id: ev:license
+    kind: doc
+    path: LICENSE.md
+    symbol: null
+    command: null
+    observation: "LICENSE.md: GNU Affero General Public License v3 (AGPL-3.0); pre-commit inserts license headers."
+    confidence: high
+  - id: ev:changelog
+    kind: doc
+    path: CHANGELOG.md
+    symbol: null
+    command: null
+    observation: "CHANGELOG records features: realtime workspace/project/membership/invitation/role events, S3 storage, file size limits, French language support, ToS/privacy acceptance split, standardized REST response nesting."
+    confidence: high
+  - id: ev:gitlab-ci
+    kind: config
+    path: .gitlab-ci.yml
+    symbol: null
+    command: null
+    observation: "GitLab CI: test job runs pytest with coverage/junit against postgres:17 service; check_migration job runs 'python manage.py makemigrations --check'; release/build-deploy/mirror via internal GitLab components; demo deploy via ArgoCD."
+    confidence: high
+  - id: ev:github-workflow
+    kind: config
+    path: .github/workflows/docker-image.yml
+    symbol: null
+    command: null
+    observation: "GitHub Actions builds and publishes Docker image to GHCR on v* tags with artifact attestation."
+    confidence: high
+  - id: ev:precommit
+    kind: config
+    path: .pre-commit-config.yaml
+    symbol: null
+    command: null
+    observation: "pre-commit hooks: trailing-whitespace, end-of-file-fixer, check-yaml, ruff (isort only + ruff-format), insert-license; mypy hook is commented out."
+    confidence: high
+  - id: ev:mypy-ini
+    kind: config
+    path: .mypy.ini
+    symbol: null
+    command: null
+    observation: "Strict mypy config (disallow_untyped_defs, strict_optional, warn_return_any=False TODO) with pydantic.mypy and mypy_django_plugin; django_settings_module=src.configurations.settings."
+    confidence: high
+  - id: ev:pytest-ini
+    kind: config
+    path: src/pytest.ini
+    symbol: null
+    command: null
+    observation: "pytest addopts: -vvv --reuse-db --create-db --ignore=tests/integration --ignore=tests/unit --ds=tests.settings_test -n auto; asyncio_mode=auto."
+    confidence: high
+  - id: ev:settings
+    kind: source
+    path: src/configurations/settings.py
+    symbol: null
+    command: null
+    observation: "Django settings: INSTALLED_APPS includes base.db, commons.storage, emails, notifications, projects, stories, attachments, comments, users, workflows, workspaces, ninja_jwt, procrastinate, corsheaders, daphne, whitenoise, easy_thumbnails, django_extensions; JWT rotation+blacklist; argon2 hashers; ASGI_APPLICATION; AUTH_USER_MODEL=users.User; CORS; Sentry init."
+    confidence: high
+  - id: ev:conf
+    kind: source
+    path: src/configurations/conf/__init__.py
+    symbol: null
+    command: null
+    observation: "pydantic-settings Settings with TENZU_ env prefix and '__' nested delimiter; DB defaults postgres; MAX_UPLOAD_FILE_SIZE 100MB; DEFAULT_PAGE_SIZE 10 / MAX_PAGE_SIZE 100; GENERAL_INVITATION_LIFETIME 4 days; INVITATION_RESEND_LIMIT 100 / TIME 10 min; MAX_NUM_WORKFLOWS 8; DEFAULT_PROJECT_TEMPLATE kanban; OAuth settings for GitHub/GitLab/Google."
+    confidence: high
+  - id: ev:api
+    kind: source
+    path: src/configurations/api.py
+    symbol: null
+    command: null
+    observation: "Django Ninja API v1 with ORJSON parser/renderer, AsyncJWTAuth, Swagger; routers for projects/memberships/invitations/system/stories/assignments/comments/attachments/users/notifications/workspaces/workflows/auth plus GitHub/GitLab/Google integrations and healthcheck; TenzuServiceException handler."
+    confidence: high
+  - id: ev:asgi
+    kind: source
+    path: src/configurations/asgi.py
+    symbol: null
+    command: null
+    observation: "ASGI ProtocolTypeRouter: http -> django_asgi_app, websocket -> AllowedHostsOriginValidator(URLRouter(events.routing.websocket_urlpatterns))."
+    confidence: high
+  - id: ev:models
+    kind: source
+    path: src/projects/projects/models.py
+    symbol: null
+    command: null
+    observation: "Domain models: Workspace -> Project -> Workflow/WorkflowStatus -> Story; members via through tables with roles; User with username/email/full_name/color/lang and ToS/privacy acceptance; mixins for ordering, versioning, project references, created/modified metadata."
+    confidence: high
+  - id: ev:permissions
+    kind: source
+    path: src/permissions/choices.py
+    symbol: null
+    command: null
+    observation: "WorkspacePermissions and ProjectPermissions enums with permission dependencies; permissions stored as ArrayField on role tables."
+    confidence: high
+  - id: ev:docker-compose
+    kind: config
+    path: buildrun/docker/docker-compose/dev-env/docker-compose.yml
+    symbol: null
+    command: null
+    observation: "Dev services: tenzu-back (runserver), tenzu-worker (procrastinate worker), postgres:17, redis:7.2, caddy, minio; static/media shared volumes; depends_on healthchecks."
+    confidence: high
+  - id: ev:dockerfile
+    kind: config
+    path: buildrun/docker/tenzu/Dockerfile
+    symbol: null
+    command: null
+    observation: "Base python:3.12-slim-bookworm; production-image runs as non-root default-user, installs prod.txt via 'uv pip sync', runs collectstatic and i18n compile; dev-image installs devel.txt; EXPOSE 8000."
+    confidence: high
+  - id: ev:taskfile
+    kind: config
+    path: buildrun/docker/docker-compose/dev-env/Taskfile.yml
+    symbol: null
+    command: null
+    observation: "go-task tasks: install-deps, build, up, stop, reset, reset-db, shell, migrate, makemigrations, collectstatic, init-data, init-app, compile-dep, test, bash, logs, manage."
+    confidence: high
+  - id: ev:requirements
+    kind: config
+    path: buildrun/docker/tenzu/requirements/commons.in
+    symbol: null
+    command: null
+    observation: "Deps: Django[argon2], django-ninja, pydantic, channels[daphne]+channels_redis, procrastinate[django], redis[hiredis], django-storages[s3], whitenoise, PyJWT/cryptography, uvicorn/gunicorn/granian, sentry-sdk, django-cors-headers, faker, typer, jinja2, babel."
+    confidence: high
+  - id: ev:tests-layout
+    kind: source
+    path: src/tests
+    symbol: null
+    command: null
+    observation: "113 test_*.py files: 71 default-run modules, 33 under tests/unit/taiga, 9 under tests/integration/taiga; default pytest ignores integration+unit."
+    confidence: high
+  - id: ev:gitlog
+    kind: command
+    path: null
+    symbol: null
+    command: git log --oneline -20
+    observation: "Current branch production; latest release chore(release): 1.0.0 (2025-09-30); remote origin github.com/BIRU-Scop/tenzu-back.git; earlier releases 0.0.1/0.0.2."
+    confidence: high
+  - id: ev:git-status
+    kind: command
+    path: null
+    symbol: null
+    command: git status --short
+    observation: "Untracked: src/.env, src/dev.env, src/configurations/conf/auth.py, src/locale/zh_Hans/ — WIP not yet committed; auth.py (LDAP/account settings) is not wired into conf/__init__.py."
+    confidence: high
+  - id: ev:manage-check
+    kind: command
+    path: src/manage.py
+    symbol: null
+    command: "TENZU_SECRET_KEY=test TENZU_TOKENS__SIGNING_KEY=test TENZU_DEBUG=True python manage.py check --settings=configurations.dev"
+    observation: "System check identified no issues (0 silenced)."
+    confidence: high
+  - id: ev:pytest-collect
+    kind: command
+    path: src/pytest.ini
+    symbol: null
+    command: "TENZU_SECRET_KEY=test TENZU_TOKENS__SIGNING_KEY=test TENZU_DEBUG=True python -m pytest --collect-only -q --ds=tests.settings_test"
+    observation: "1247 tests collected in 3.20s (default suites; integration/unit ignored via addopts)."
+    confidence: high
+unknowns:
+  - "Exact multi-tenancy isolation model is not documented in this pass."
+  - "Whether tests/integration and tests/unit suites will be re-enabled in CI is unknown."
+project:
+  name: tenzu-back
+  title: Tenzu backend
+  description: "Backend API for Tenzu, an open-source companion tool to launch digital projects and help project teams share knowledge and learnings."
+  primary_language: python
+  language_version: "3.12"
+  frameworks:
+    - Django
+    - Django Ninja
+    - Channels
+    - Pydantic
+  license: AGPL-3.0
+  repository: https://github.com/BIRU-Scop/tenzu-back.git
+  current_version: 1.0.0
+  default_branch: production
+  frontend_repo: https://github.com/BIRU-Scop/tenzu-front/
+directories:
+  - id: dir:root
+    path: "."
+    purpose: "Repository root: project metadata, CI, license, dev tooling."
+  - id: dir:src
+    path: src
+    purpose: "Django project root: applications, tests, settings module, manage.py, Tenzu Manager CLI."
+  - id: dir:buildrun
+    path: buildrun
+    purpose: "Build/run infrastructure: Dockerfiles, docker-compose, Taskfile, Caddy, requirements."
+  - id: dir:configurations
+    path: src/configurations
+    purpose: "Django project package: settings, urls, api, asgi, wsgi, pydantic conf modules."
+  - id: dir:base
+    path: src/base
+    purpose: "Shared foundations: db models, api pagination, i18n, OCC, repositories, serializers, services, sampledata, utils."
+  - id: dir:commons
+    path: src/commons
+    purpose: "Cross-cutting utilities: storage, exceptions, parsers/renderers, validators, ordering, colors."
+  - id: dir:workspaces
+    path: src/workspaces
+    purpose: "Workspaces, workspace memberships, and workspace invitations."
+  - id: dir:projects
+    path: src/projects
+    purpose: "Projects, project memberships, project invitations, and per-project reference sequences."
+  - id: dir:stories
+    path: src/stories
+    purpose: "Stories (kanban cards), assignments, attachments, comments."
+  - id: dir:workflows
+    path: src/workflows
+    purpose: "Workflows and workflow statuses (kanban columns)."
+  - id: dir:users
+    path: src/users
+    purpose: "User model, repositories, services, tasks, tokens, fixtures."
+  - id: dir:auth
+    path: src/auth
+    purpose: "Authentication services and backends (email/username)."
+  - id: dir:memberships
+    path: src/memberships
+    purpose: "Shared membership/role model machinery."
+  - id: dir:permissions
+    path: src/permissions
+    purpose: "Permission enums, checks, and validators."
+  - id: dir:notifications
+    path: src/notifications
+    purpose: "User notifications, events, tasks, API."
+  - id: dir:attachments
+    path: src/attachments
+    purpose: "Attachment model, repositories, services, signals."
+  - id: dir:comments
+    path: src/comments
+    purpose: "Comment model, mixins, repositories, services."
+  - id: dir:emails
+    path: src/emails
+    purpose: "Email templates, backends, tasks, and Tenzu Manager email commands."
+  - id: dir:events
+    path: src/events
+    purpose: "Realtime websocket events: consumers, actions, channels, pub/sub, middlewares."
+  - id: dir:integrations
+    path: src/integrations
+    purpose: "OAuth integrations for GitHub, GitLab, Google."
+  - id: dir:ninja_jwt
+    path: src/ninja_jwt
+    purpose: "Vendored/adapted django-ninja JWT authentication plus token blacklist."
+  - id: dir:tasksqueue
+    path: src/tasksqueue
+    purpose: "Task queue configuration (procrastinate)."
+  - id: dir:tests
+    path: src/tests
+    purpose: "Test suites: default app tests, integration/taiga, unit/taiga, fixtures, settings."
+entry_points:
+  - id: entry:manage-py
+    path: src/manage.py
+    kind: cli
+    description: "Django management entrypoint; DJANGO_SETTINGS_MODULE=configurations.settings."
+  - id: entry:main-py
+    path: src/__main__.py
+    kind: cli
+    description: "Typer 'Tenzu Manager' server CLI with emails and i18n subcommands."
+  - id: entry:wsgi
+    path: src/configurations/wsgi.py
+    kind: server
+    description: "WSGI application entrypoint."
+  - id: entry:asgi
+    path: src/configurations/asgi.py
+    kind: server
+    description: "ASGI application entrypoint: http plus websocket events routing."
+  - id: entry:api
+    path: src/configurations/api.py
+    kind: api
+    description: "Django Ninja API (v1) assembly of all domain routers."
+  - id: entry:docker-compose
+    path: buildrun/docker/docker-compose/dev-env/docker-compose.yml
+    kind: infra
+    description: "Dev environment service composition."
+  - id: entry:taskfile
+    path: buildrun/docker/docker-compose/dev-env/Taskfile.yml
+    kind: task
+    description: "go-task entrypoint for dev workflow tasks."
+commands:
+  - id: command:pytest
+    name: pytest
+    command: "pytest . --cov --cov-report=xml:coverage-report.xml --cov-report=term --no-cov-on-fail --junitxml=pytest-report.xml --cov-config=.coveragerc"
+    cwd: src
+    purpose: "Run the default test suite with coverage and junit reporting (CI test job)."
+  - id: command:pytest-collect-only
+    name: pytest collect-only
+    command: "pytest --collect-only -q --ds=tests.settings_test"
+    cwd: src
+    purpose: "Collect tests without executing; observed 1247 default-suite tests."
+  - id: command:makemigrations-check
+    name: makemigrations --check
+    command: "python manage.py makemigrations --check"
+    cwd: src
+    purpose: "Fail CI if model changes lack migrations (CI check_migration job)."
+  - id: command:manage-check
+    name: manage.py check
+    command: "python manage.py check --settings=configurations.dev"
+    cwd: src
+    purpose: "Django system check; observed passing with 0 issues."
+  - id: command:runserver
+    name: runserver
+    command: "python manage.py runserver 0.0.0.0:8000 --settings=configurations.dev"
+    cwd: src
+    purpose: "Run the Django development server."
+  - id: command:procrastinate-worker
+    name: procrastinate worker
+    command: "python manage.py procrastinate worker"
+    cwd: src
+    purpose: "Run the background task queue worker."
+  - id: command:collectstatic
+    name: collectstatic
+    command: "python manage.py collectstatic --noinput"
+    cwd: src
+    purpose: "Collect static files for deployment."
+  - id: command:i18n-compile-catalog
+    name: i18n compile-catalog
+    command: "python ./__main__.py i18n compile-catalog"
+    cwd: src
+    purpose: "Compile translation catalogs (Tenzu Manager CLI)."
+  - id: command:load-sampledata
+    name: load_sampledata
+    command: "python manage.py load_sampledata"
+    cwd: src
+    purpose: "Load sample/demo data into the database."
+  - id: command:loaddata-initial-user
+    name: loaddata initial_user
+    command: "python manage.py loaddata initial_user"
+    cwd: src
+    purpose: "Load the initial user fixture."
+  - id: command:ruff-lint
+    name: ruff lint
+    command: "ruff --select=I --fix"
+    cwd: src
+    purpose: "Ruff import sorting (pre-commit hook)."
+  - id: command:ruff-format
+    name: ruff format
+    command: "ruff-format"
+    cwd: src
+    purpose: "Ruff code formatting (pre-commit hook)."
+  - id: command:pre-commit
+    name: pre-commit
+    command: "pre-commit run --all-files"
+    cwd: "."
+    purpose: "Run all configured pre-commit hooks."
+  - id: command:mypy
+    name: mypy
+    command: "mypy --config-file=.mypy.ini src"
+    cwd: "."
+    purpose: "Static type checking (config present; hook commented out in pre-commit)."
+  - id: command:compile-dep
+    name: compile-deps
+    command: "uv pip compile --output-file requirements/devel.txt requirements/devel.in && uv pip compile --output-file requirements/prod.txt requirements/prod.in"
+    cwd: buildrun/docker/tenzu/requirements
+    purpose: "Regenerate pinned dependency files from .in manifests."
+external_boundaries:
+  - id: boundary:postgres
+    kind: database
+    target: postgres:17
+    protocol: postgresql
+    direction: outbound
+    notes: "Primary relational datastore; dev uses service tenzu-db with healthcheck."
+  - id: boundary:redis
+    kind: cache-pubsub
+    target: redis:7.2
+    protocol: redis
+    direction: outbound
+    notes: "Channel layers for websocket pub/sub and procrastinate task queue."
+  - id: boundary:s3
+    kind: object-storage
+    target: S3-compatible (AWS/MinIO)
+    protocol: https
+    direction: outbound
+    notes: "Media/attachment storage via django-storages[s3]; dev uses MinIO."
+  - id: boundary:smtp
+    kind: email
+    target: SMTP server (or file backend in dev)
+    protocol: smtp
+    direction: outbound
+    notes: "Transactional emails; aiosmtplib + django email backends."
+  - id: boundary:github-oauth
+    kind: auth
+    target: GitHub OAuth
+    protocol: https
+    direction: outbound
+    notes: "Social login integration."
+  - id: boundary:gitlab-oauth
+    kind: auth
+    target: GitLab OAuth
+    protocol: https
+    direction: outbound
+    notes: "Social login integration."
+  - id: boundary:google-oauth
+    kind: auth
+    target: Google OAuth
+    protocol: https
+    direction: outbound
+    notes: "Social login integration."
+  - id: boundary:sentry
+    kind: observability
+    target: Sentry
+    protocol: https
+    direction: outbound
+    notes: "Error tracking via sentry-sdk; active only when SENTRY_DSN is set."
+  - id: boundary:frontend
+    kind: client
+    target: Tenzu frontend (separate repo)
+    protocol: https/websocket
+    direction: inbound
+    notes: "CORS-allowed origin; websocket /events/ consumer."
+  - id: boundary:caddy
+    kind: reverse-proxy
+    target: Caddy
+    protocol: https
+    direction: inbound
+    notes: "TLS termination and routing for /static, /api, /admin, /events in dev."
+configs:
+  - id: config:settings
+    path: src/configurations/settings.py
+    kind: django
+    purpose: "Core Django settings assembly."
+  - id: config:conf-init
+    path: src/configurations/conf/__init__.py
+    kind: pydantic-settings
+    purpose: "Environment-driven Settings schema (TENZU_ prefix)."
+  - id: config:conf-emails
+    path: src/configurations/conf/emails.py
+    kind: pydantic-settings
+    purpose: "Email settings and backend choices."
+  - id: config:conf-events
+    path: src/configurations/conf/events.py
+    kind: pydantic-settings
+    purpose: "Pub/sub backend choices (redis/memory)."
+  - id: config:conf-images
+    path: src/configurations/conf/images.py
+    kind: pydantic-settings
+    purpose: "Image content types and thumbnail aliases."
+  - id: config:conf-notifications
+    path: src/configurations/conf/notifications.py
+    kind: pydantic-settings
+    purpose: "Notification settings."
+  - id: config:conf-storage
+    path: src/configurations/conf/storage.py
+    kind: pydantic-settings
+    purpose: "Storage backend classes (filesystem/S3)."
+  - id: config:conf-tasksqueue
+    path: src/configurations/conf/tasksqueue.py
+    kind: pydantic-settings
+    purpose: "Task queue module paths."
+  - id: config:conf-tokens
+    path: src/configurations/conf/tokens.py
+    kind: pydantic-settings
+    purpose: "JWT token settings (signing key, lifetimes, algorithm)."
+  - id: config:dev-settings
+    path: src/configurations/dev.py
+    kind: django
+    purpose: "Development settings overlay (adds django_watchfiles)."
+  - id: config:test-settings
+    path: src/tests/settings_test.py
+    kind: django
+    purpose: "Test settings overlay (tmp media/static, MD5 hasher, test JWT, 1KB upload limit)."
+  - id: config:pytest-ini
+    path: src/pytest.ini
+    kind: test
+    purpose: "pytest configuration and default addopts."
+  - id: config:coveragerc
+    path: src/.coveragerc
+    kind: test
+    purpose: "Coverage configuration (branch coverage, omit tests)."
+  - id: config:mypy-ini
+    path: .mypy.ini
+    kind: lint
+    purpose: "Strict mypy configuration and plugins."
+  - id: config:precommit
+    path: .pre-commit-config.yaml
+    kind: lint
+    purpose: "pre-commit hooks (whitespace, ruff, license headers)."
+  - id: config:gitlab-ci
+    path: .gitlab-ci.yml
+    kind: ci
+    purpose: "GitLab CI pipeline (test, migration check, release, deploy)."
+  - id: config:github-workflow
+    path: .github/workflows/docker-image.yml
+    kind: ci
+    purpose: "GitHub Actions Docker image publish on tags."
+  - id: config:dockerfile
+    path: buildrun/docker/tenzu/Dockerfile
+    kind: container
+    purpose: "Production and development images (python:3.12-slim)."
+  - id: config:docker-compose
+    path: buildrun/docker/docker-compose/dev-env/docker-compose.yml
+    kind: container
+    purpose: "Dev service composition."
+  - id: config:taskfile
+    path: buildrun/docker/docker-compose/dev-env/Taskfile.yml
+    kind: task
+    purpose: "go-task dev workflow tasks."
+  - id: config:requirements-commons
+    path: buildrun/docker/tenzu/requirements/commons.in
+    kind: dependencies
+    purpose: "Shared dependency manifest."
+  - id: config:requirements-devel
+    path: buildrun/docker/tenzu/requirements/devel.in
+    kind: dependencies
+    purpose: "Development dependency manifest."
+  - id: config:requirements-prod
+    path: buildrun/docker/tenzu/requirements/prod.in
+    kind: dependencies
+    purpose: "Production dependency manifest."
+  - id: config:dev-env
+    path: buildrun/docker/tenzu/dev.env
+    kind: environment
+    purpose: "Versioned development environment defaults."
+  - id: config:secrets-sample
+    path: buildrun/docker/tenzu/secrets_sample.env
+    kind: environment
+    purpose: "Template for unversioned secrets.env."
+  - id: config:caddyfile
+    path: buildrun/docker/caddy/Caddyfile
+    kind: infra
+    purpose: "Caddy reverse proxy and TLS configuration."

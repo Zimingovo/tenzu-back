@@ -1,0 +1,379 @@
+schema_version: "1.0"
+artifact: adr
+artifact_id: repo:adr
+scope:
+  id: scope:repo
+  kind: repo
+  source: /home/ubuntu/tenzu-back
+  docs_path: /home/user/.pi/agent/workspaces/--home-ubuntu-tenzu-back--/docs/agent/api/repo
+status: current
+evidence_mode: mixed
+last_validated: "2026-11-28T01:57:36Z"
+owners:
+  primary: null
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:scopes
+    - repo:repo-inventory
+    - repo:architecture
+    - repo:data-model
+    - repo:invariants
+    - repo:dependency-rules
+    - repo:design-issues
+    - repo:risk-register
+  scopes:
+    - scope:repo
+  contracts: []
+evidence:
+  - id: ev:requirements
+    kind: config
+    path: buildrun/docker/tenzu/requirements/commons.in
+    symbol: null
+    command: null
+    observation: "Deps include django-ninja (no DRF), channels+daphne+channels_redis, procrastinate[django], redis, django-storages[s3], PyJWT/cryptography, uvicorn/gunicorn/granian, orjson, sentry-sdk."
+    confidence: high
+  - id: ev:api
+    kind: source
+    path: src/configurations/api.py
+    symbol: null
+    command: null
+    observation: "NinjaAPI uses ORJSON parser/renderer, AsyncJWTAuth, Swagger, and per-domain routers."
+    confidence: high
+  - id: ev:asgi
+    kind: source
+    path: src/configurations/asgi.py
+    symbol: null
+    command: null
+    observation: "ASGI ProtocolTypeRouter serves HTTP and websocket events routing."
+    confidence: high
+  - id: ev:settings
+    kind: source
+    path: src/configurations/settings.py
+    symbol: null
+    command: null
+    observation: "NINJA_JWT rotation+blacklist, Argon2 hashers, CORS allowlist, ASGI_APPLICATION, Sentry init."
+    confidence: high
+  - id: ev:conf-events
+    kind: source
+    path: src/configurations/conf/events.py
+    symbol: null
+    command: null
+    observation: "PubSub backend choices: REDIS (default) or MEMORY; Redis channel options configured."
+    confidence: high
+  - id: ev:events-manager
+    kind: source
+    path: src/events/event_manager.py
+    symbol: null
+    command: null
+    observation: "EventsManager publishes typed events to system/user/project/workspace channels via channel layer group_send."
+    confidence: high
+  - id: ev:tasksqueue
+    kind: source
+    path: src/configurations/conf/tasksqueue.py
+    symbol: null
+    command: null
+    observation: "TaskQueueSettings registers procrastinate task modules; tasks use procrastinate.contrib.django app."
+    confidence: high
+  - id: ev:token-blacklist-models
+    kind: source
+    path: src/ninja_jwt/token_blacklist/models.py
+    symbol: null
+    command: null
+    observation: "OutstandingToken/BlacklistedToken support blacklist-after-rotation."
+    confidence: high
+  - id: ev:base-model
+    kind: source
+    path: src/base/db/models/__init__.py
+    symbol: null
+    command: null
+    observation: "BaseModel uses UUID primary key via uuid.uuid1(node=settings.UUID_NODE); b64id cached property."
+    confidence: high
+  - id: ev:uuid
+    kind: source
+    path: src/base/utils/uuid.py
+    symbol: null
+    command: null
+    observation: "UUIDs encoded as unpadded urlsafe base64 strings and decoded back."
+    confidence: high
+  - id: ev:serializers
+    kind: source
+    path: src/base/serializers/__init__.py
+    symbol: null
+    command: null
+    observation: "BaseModel uses camelCase aliases (to_camel) and BaseDataModel nests responses under 'data'; UUIDB64 field type."
+    confidence: high
+  - id: ev:storage-conf
+    kind: source
+    path: src/configurations/conf/storage.py
+    symbol: null
+    command: null
+    observation: "Storage backends FileSystemStorage/S3Storage; deleted storage objects purged after 90 days."
+    confidence: high
+  - id: ev:storage-models
+    kind: source
+    path: src/commons/storage/models.py
+    symbol: null
+    command: null
+    observation: "StoragedObject with obfuscated file path and deleted_at soft-delete."
+    confidence: high
+  - id: ev:retention-tasks
+    kind: source
+    path: src/commons/storage/tasks.py
+    symbol: null
+    command: null
+    observation: "Periodic tasks clean deleted storage objects, read notifications, expired users, expired tokens."
+    confidence: high
+  - id: ev:occ
+    kind: source
+    path: src/base/occ/repositories.py
+    symbol: null
+    command: null
+    observation: "OCC update increments version and checks current_version for protected attributes."
+    confidence: high
+  - id: ev:permissions
+    kind: source
+    path: src/permissions/choices.py
+    symbol: null
+    command: null
+    observation: "Permission enums declare dependency relations; roles store permissions as ArrayField."
+    confidence: high
+  - id: ev:conf
+    kind: source
+    path: src/configurations/conf/__init__.py
+    symbol: null
+    command: null
+    observation: "pydantic-settings Settings with TENZU_ prefix and '__' nested delimiter; DEFAULT_PROJECT_TEMPLATE=kanban."
+    confidence: high
+  - id: ev:parsers-renderers
+    kind: source
+    path: src/commons/renderers.py
+    symbol: null
+    command: null
+    observation: "ORJSONParser/ORJSONRenderer use orjson for JSON parse/dump."
+    confidence: high
+  - id: ev:dockerfile
+    kind: config
+    path: buildrun/docker/tenzu/Dockerfile
+    symbol: null
+    command: null
+    observation: "Production image runs as non-root default-user; prod deps installed via uv pip sync."
+    confidence: high
+  - id: ev:project-models
+    kind: source
+    path: src/projects/projects/models.py
+    symbol: null
+    command: null
+    observation: "ProjectTemplate stores roles/workflows/workflow_statuses JSON; post_migrate fills default template."
+    confidence: high
+  - id: ev:changelog
+    kind: doc
+    path: CHANGELOG.md
+    symbol: null
+    command: null
+    observation: "Feature history shows realtime events, S3 storage, file size limits, language support, REST response nesting."
+    confidence: high
+unknowns:
+  - "ADRs were not present in the repository; these records are reconstructed from code/config/history and marked inferred."
+  - "Exact reasons for choosing Django Ninja over DRF and procrastinate over Celery are not documented."
+adrs:
+  - id: adr:django-ninja
+    title: "Use Django Ninja for the API layer"
+    status: accepted
+    confidence: medium
+    context: "The API is assembled with django-ninja and pydantic schemas; no Django REST Framework dependency is present."
+    decision: "Expose the backend API through Django Ninja with pydantic validation, async handlers, and OpenAPI/Swagger docs."
+    consequences:
+      - "Request/response schemas are pydantic models with camelCase aliases."
+      - "Async service calls and ORJSON parser/renderer are first-class."
+      - "OpenAPI docs are generated automatically at /api/v1/docs."
+    alternatives:
+      - "Django REST Framework — rejected or not adopted; would provide ViewSets/serializers but less native async/pydantic integration."
+    related_refs: [component:configurations, component:base, invariant:json-response-shape]
+    evidence: [ev:requirements, ev:api]
+  - id: adr:async-asgi
+    title: "Async ASGI application with websocket support"
+    status: accepted
+    confidence: high
+    context: "settings defines ASGI_APPLICATION and the ASGI module routes HTTP and websocket; async services/repositories are used throughout."
+    decision: "Run as an ASGI application (Daphne/uvicorn/granian) with async endpoints and a Channels websocket consumer for realtime events."
+    consequences:
+      - "Long-lived websocket connections coexist with HTTP on one ASGI router."
+      - "Sync DB work is bridged with sync_to_async/async_to_sync where needed."
+    alternatives:
+      - "WSGI-only Django — insufficient for websocket realtime."
+    related_refs: [component:configurations, component:events, flow:websocket-events]
+    evidence: [ev:asgi, ev:settings, ev:requirements]
+  - id: adr:modular-monolith
+    title: "Modular monolith instead of microservices"
+    status: accepted
+    confidence: medium
+    context: "Domains are Django apps under one deployable; docker-compose runs one web app plus a worker and shared datastores."
+    decision: "Keep a single Django codebase with modular apps (workspaces, projects, stories, workflows, users) rather than separate services."
+    consequences:
+      - "Simpler deployment and transactions; cross-app imports remain possible (some cycles exist)."
+      - "Scaling is process-level (web/worker replicas), not service-level."
+    alternatives:
+      - "Microservices per domain — not adopted; would add deployment and data-consistency complexity."
+    related_refs: [component:configurations, violation:workflows-stories-cycle, issue:layering-contract]
+    evidence: [ev:requirements, ev:dockerfile]
+  - id: adr:channels-redis-realtime
+    title: "Realtime events via Channels and Redis pub/sub"
+    status: accepted
+    confidence: high
+    context: "events/ implements a websocket consumer, typed actions, and channel naming; conf/events.py defaults the pub/sub backend to Redis."
+    decision: "Deliver realtime workspace/project/membership/role changes over websocket using Channels with a Redis channel layer (memory backend for tests/dev)."
+    consequences:
+      - "Redis becomes an availability dependency; publish failures are captured to Sentry."
+      - "Subscription is permission-gated per project/workspace."
+    alternatives:
+      - "Polling — rejected; realtime push is a product feature."
+      - "In-memory pub/sub only — insufficient across multiple workers."
+    related_refs: [component:events, flow:websocket-events, invariant:permission-gated-realtime, risk:realtime-event-loss]
+    evidence: [ev:conf-events, ev:events-manager, ev:changelog]
+  - id: adr:procrastinate-tasks
+    title: "procrastinate for background tasks"
+    status: accepted
+    confidence: medium
+    context: "Background work (email, notifications, storage cleanup, expired users/tokens) uses procrastinate tasks and periodic crons."
+    decision: "Use procrastinate (Postgres-backed) instead of Celery/RabbitMQ for deferred and periodic tasks."
+    consequences:
+      - "No separate message broker required; tasks share the primary datastore."
+      - "Task modules are explicitly registered in TaskQueueSettings."
+    alternatives:
+      - "Celery + RabbitMQ/Redis — not adopted; heavier operational footprint."
+    related_refs: [component:tasksqueue, flow:background-tasks, risk:background-task-loss]
+    evidence: [ev:requirements, ev:tasksqueue, ev:retention-tasks]
+  - id: adr:jwt-rotation-blacklist
+    title: "JWT access/refresh with rotation and blacklist"
+    status: accepted
+    confidence: high
+    context: "settings enables ROTATE_REFRESH_TOKENS and BLACKLIST_AFTER_ROTATION; ninja_jwt is vendored with token blacklist models."
+    decision: "Authenticate with short-lived access tokens and rotating refresh tokens whose previous token is blacklisted."
+    consequences:
+      - "Compromised refresh tokens can be invalidated on rotation."
+      - "Expired tokens are flushed by a periodic task."
+    alternatives:
+      - "Stateless JWT without blacklist — weaker revocation story."
+      - "Session-based auth — rejected in favor of API/websocket token auth."
+    related_refs: [component:ninja-jwt, entity:outstanding-token, entity:blacklisted-token, invariant:jwt-rotation-blacklist, risk:token-theft-replay]
+    evidence: [ev:settings, ev:token-blacklist-models]
+  - id: adr:argon2-hashing
+    title: "Argon2-first password hashing"
+    status: accepted
+    confidence: high
+    context: "PASSWORD_HASHERS lists Argon2 first with PBKDF2/BCrypt/Scrypt fallbacks."
+    decision: "Hash passwords with Argon2 by default and retain weaker hashers only for migration compatibility."
+    consequences:
+      - "Stronger memory-hard hashing for new passwords."
+      - "Legacy hashers remain available for verifying older hashes."
+    alternatives:
+      - "PBKDF2-only — weaker against GPU attacks."
+    related_refs: [component:configurations, entity:user, invariant:argon2-passwords]
+    evidence: [ev:settings]
+  - id: adr:uuid-b64-identifiers
+    title: "UUID primary keys serialized as base64url"
+    status: accepted
+    confidence: high
+    context: "BaseModel uses UUID primary keys; UUIDB64 serializes them as unpadded urlsafe base64 in API and channel names."
+    decision: "Use UUIDv1 primary keys (with configurable node to hide the MAC address) and expose them as base64url strings."
+    consequences:
+      - "Compact opaque public identifiers; no sequential ID guessing."
+      - "Channel names (users/projects/workspaces.{b64id}) use the same encoding."
+    alternatives:
+      - "Auto-increment integer PKs — leak enumeration and complicate UUID-based channels."
+      - "Raw UUID strings — longer URLs and payloads."
+    related_refs: [component:base, entity:user, invariant:uuid-primary-key]
+    evidence: [ev:base-model, ev:uuid, ev:serializers]
+  - id: adr:s3-storage-abstraction
+    title: "S3-compatible storage with soft-delete retention"
+    status: accepted
+    confidence: high
+    context: "django-storages[s3] backs media/attachments; StoragedObject uses deleted_at soft-delete and a 90-day purge task."
+    decision: "Store files in S3-compatible object storage (filesystem in dev/tests) behind StoragedObject, with delayed hard deletion."
+    consequences:
+      - "Files are recoverable for 90 days after soft-delete."
+      - "S3 credentials are required when the S3 backend is selected."
+    alternatives:
+      - "Filesystem-only storage — not durable/scalable for production."
+      - "Immediate hard delete — no recovery window."
+    related_refs: [component:commons, entity:storaged-object, entity:attachment, invariant:soft-delete-then-purge, risk:file-upload-abuse]
+    evidence: [ev:storage-conf, ev:storage-models, ev:retention-tasks]
+  - id: adr:optimistic-concurrency
+    title: "Optimistic concurrency via version checks"
+    status: accepted
+    confidence: high
+    context: "VersionedMixin adds a version field; base/occ repositories increment version and filter by current_version for protected attributes."
+    decision: "Prevent lost updates with optimistic concurrency rather than row locks, checking the version only for protected attributes."
+    consequences:
+      - "Stale writes to protected fields are rejected without blocking."
+      - "Unprotected field updates remain simpler and avoid false conflicts."
+    alternatives:
+      - "Pessimistic row locking — higher contention and deadlock risk."
+    related_refs: [component:base, entity:story, invariant:optimistic-concurrency, risk:concurrency-corruption]
+    evidence: [ev:occ]
+  - id: adr:permission-dependency-enums
+    title: "Role permissions as dependency-declaring enums"
+    status: accepted
+    confidence: high
+    context: "permissions/choices.py defines permission enums with dependency relations; roles store permissions as ArrayField."
+    decision: "Model permissions as enums with declared dependencies, stored per role as a PostgreSQL ArrayField."
+    consequences:
+      - "Permission consistency (e.g. delete_project requires modify_project) is centralized."
+      - "Roles are editable JSON/array configurations generated by a shared metaclass."
+    alternatives:
+      - "Django auth permissions/Groups — not used; custom per-workspace/project roles were needed."
+    related_refs: [component:permissions, component:memberships, entity:project-role, entity:workspace-role, invariant:role-permission-dependencies, risk:authorization-bypass]
+    evidence: [ev:permissions]
+  - id: adr:pydantic-settings-config
+    title: "Environment-driven pydantic-settings configuration"
+    status: accepted
+    confidence: high
+    context: "conf/__init__.py uses pydantic-settings with env_prefix TENZU_ and nested delimiter '__'."
+    decision: "Configure the application from environment variables via a pydantic Settings model with nested sub-settings."
+    consequences:
+      - "Type-validated configuration with clear per-domain sub-settings."
+      - "Secrets remain environment-only; sample templates are tracked."
+    alternatives:
+      - "Django settings files per environment — more duplication and weaker validation."
+    related_refs: [component:configurations, issue:secrets-hygiene, risk:secrets-leakage]
+    evidence: [ev:conf]
+  - id: adr:orjson-camelcase-api
+    title: "ORJSON and camelCase API contract"
+    status: accepted
+    confidence: high
+    context: "ORJSON parser/renderer wrap orjson; BaseModel serializers alias fields to camelCase and BaseDataModel nests payloads under 'data'."
+    decision: "Use orjson for JSON and standardize responses on camelCase fields nested under a data envelope."
+    consequences:
+      - "Lower JSON parse/serialize overhead."
+      - "Frontend and API clients depend on the camelCase + data envelope shape."
+    alternatives:
+      - "Default JSON renderer and snake_case fields — slower and less frontend-friendly."
+    related_refs: [component:commons, component:base, invariant:json-response-shape]
+    evidence: [ev:parsers-renderers, ev:serializers, ev:api]
+  - id: adr:non-root-container
+    title: "Non-root production container"
+    status: accepted
+    confidence: high
+    context: "The production Dockerfile creates a system user with no home/shell and runs the app as that user."
+    decision: "Run production workloads as a non-root user and install dependencies via uv pip sync from a pinned requirements file."
+    consequences:
+      - "Reduced blast radius if the app process is compromised."
+      - "Static/media directories are pre-created and owned by the runtime user."
+    alternatives:
+      - "Root container — simpler but weaker container security."
+    related_refs: [component:configurations, invariant:non-root-production, risk:supply-chain]
+    evidence: [ev:dockerfile]
+  - id: adr:project-template-kanban
+    title: "Kanban project templates seed defaults"
+    status: accepted
+    confidence: medium
+    context: "DEFAULT_PROJECT_TEMPLATE is 'kanban'; ProjectTemplate stores roles/workflows/statuses JSON and a post_migrate signal fills defaults."
+    decision: "Seed new projects from a default kanban template defining roles, workflows, and statuses."
+    consequences:
+      - "Consistent initial project shape with minimal setup."
+      - "Template data is stored as JSON, coupling template schema to JSON shape."
+    alternatives:
+      - "Hardcoded defaults in services — less configurable."
+    related_refs: [entity:project-template, entity:project, component:projects]
+    evidence: [ev:conf, ev:project-models]

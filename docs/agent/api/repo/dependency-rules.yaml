@@ -1,0 +1,212 @@
+schema_version: "1.0"
+artifact: dependency_rules
+artifact_id: repo:dependency-rules
+scope:
+  id: scope:repo
+  kind: repo
+  source: /home/ubuntu/tenzu-back
+  docs_path: /home/user/.pi/agent/workspaces/--home-ubuntu-tenzu-back--/docs/agent/api/repo
+status: current
+evidence_mode: observed
+last_validated: "2026-11-28T01:40:17Z"
+owners:
+  primary: null
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:scopes
+    - repo:repo-inventory
+    - repo:architecture
+    - repo:data-model
+  scopes:
+    - scope:repo
+  contracts: []
+evidence:
+  - id: ev:import-map
+    kind: command
+    path: null
+    symbol: null
+    command: "python import analysis over src/*.py"
+    observation: "Cross-top-level-module import map shows domain modules reach into each other and shared modules reach into domain models (see violations/hotspots)."
+    confidence: high
+  - id: ev:base-sampledata
+    kind: source
+    path: src/base/sampledata/factories.py
+    symbol: null
+    command: null
+    observation: "base/sampledata/factories.py, demo_data.py, test_data.py and base/db/management/commands/load_sampledata.py import projects/workspaces/stories/workflows/users models and services."
+    confidence: high
+  - id: ev:memberships-repositories
+    kind: source
+    path: src/memberships/repositories.py
+    symbol: null
+    command: null
+    observation: "memberships/repositories.py, permissions.py, and services/ import projects.projects.models and workspaces.workspaces.models."
+    confidence: high
+  - id: ev:workflows-services
+    kind: source
+    path: src/workflows/services/__init__.py
+    symbol: null
+    command: null
+    observation: "workflows/services imports projects.projects repositories/services/models and stories.stories repositories/services."
+    confidence: high
+  - id: ev:stories-services
+    kind: source
+    path: src/stories/stories/services/__init__.py
+    symbol: null
+    command: null
+    observation: "stories/stories/services imports workflows repositories/models; stories/stories/api imports workflows.api get_workflow_or_404."
+    confidence: high
+  - id: ev:projects-repositories
+    kind: source
+    path: src/projects/projects/repositories.py
+    symbol: null
+    command: null
+    observation: "projects.projects.repositories imports workflows repositories/models and workspaces.workspaces.models."
+    confidence: high
+  - id: ev:workspaces-repositories
+    kind: source
+    path: src/workspaces/workspaces/repositories.py
+    symbol: null
+    command: null
+    observation: "workspaces.workspaces.repositories imports projects.projects.models; workspaces.memberships.services imports projects.* and stories.assignments."
+    confidence: high
+  - id: ev:users-services
+    kind: source
+    path: src/users/services/__init__.py
+    symbol: null
+    command: null
+    observation: "users/services imports auth.services, memberships.services, projects.*, workspaces.*; users/repositories imports project/workspace invitation+membership models."
+    confidence: high
+  - id: ev:events-domain
+    kind: source
+    path: src/events/channels.py
+    symbol: null
+    command: null
+    observation: "events/channels.py and event_manager.py import projects/workspaces/users models at module scope; actions.py imports their services and permissions."
+    confidence: high
+  - id: ev:projects-invitations-services
+    kind: source
+    path: src/projects/invitations/services.py
+    symbol: null
+    command: null
+    observation: "projects/invitations/services imports workspaces.invitations and workspaces.memberships services/models."
+    confidence: high
+  - id: ev:projects-memberships-services
+    kind: source
+    path: src/projects/memberships/services.py
+    symbol: null
+    command: null
+    observation: "projects/memberships/services imports stories.assignments repositories for successor cleanup."
+    confidence: high
+  - id: ev:settings
+    kind: source
+    path: src/configurations/settings.py
+    symbol: null
+    command: null
+    observation: "INSTALLED_APPS wires all apps; configuration is composition-root."
+    confidence: high
+unknowns:
+  - "No import-linter or dependency enforcement tool is configured, so rules are convention-only."
+  - "Intended ownership of shared membership machinery vs domain apps is not documented."
+layers:
+  - id: layer:composition
+    name: "Composition root"
+    components: [component:configurations, component:manager-cli]
+    note: "Wires INSTALLED_APPS, middleware, routers, and settings; may import everything."
+  - id: layer:transport
+    name: "API / transport"
+    components: [component:events]
+    note: "HTTP routers (each app's api/ subpackage) and websocket consumers/actions; cross-app api helper imports are common."
+  - id: layer:domain
+    name: "Domain applications"
+    components: [component:workspaces, component:projects, component:workflows, component:stories, component:users, component:notifications, component:attachments, component:comments, component:emails, component:integrations, component:auth]
+    note: "Own their models/services/repositories/events; may depend on shared foundations and, by convention, on other domain apps via services/repositories."
+  - id: layer:shared
+    name: "Shared foundations"
+    components: [component:base, component:commons, component:memberships, component:permissions, component:ninja-jwt, component:tasksqueue]
+    note: "Should not import domain apps; base/sampledata is the documented exception."
+  - id: layer:test-data
+    name: "Tests and sample data"
+    components: [component:base, component:tasksqueue]
+    note: "tests/ and base/sampledata may reference any module for fixtures/seed data."
+rules:
+  - id: rule:api-calls-services
+    name: "API calls services"
+    description: "api/ modules call services and permission checks and may call sibling api helpers (get_*_or_404); they must not reach into repositories or models."
+    evidence: [ev:import-map]
+  - id: rule:services-call-repositories
+    name: "Services orchestrate repositories"
+    description: "services/ modules orchestrate repositories, other services, events, and tasks; they do not handle HTTP."
+    evidence: [ev:import-map]
+  - id: rule:repositories-own-querysets
+    name: "Repositories own querysets"
+    description: "repositories/ modules own model querysets and database access."
+    evidence: [ev:import-map]
+  - id: rule:shared-downward-only
+    name: "Shared foundations point downward"
+    description: "base, commons, memberships, permissions, ninja-jwt, and tasksqueue must not import domain apps; base/sampledata and base/db management seed-data commands are the exception."
+    evidence: [ev:base-sampledata, ev:memberships-repositories]
+  - id: rule:domain-via-services
+    name: "Cross-domain via services"
+    description: "Cross-domain imports should prefer services/repositories over another app's models; direct model imports across domains are hotspots."
+    evidence: [ev:import-map]
+  - id: rule:no-cycles
+    name: "Acyclic domain modules"
+    description: "Domain modules must remain acyclic; current workflows<->stories, projects<->workflows, and workspaces<->projects cycles violate this."
+    evidence: [ev:workflows-services, ev:stories-services, ev:projects-repositories, ev:workspaces-repositories]
+  - id: rule:events-isolated
+    name: "Events may read domain services"
+    description: "events/ may call domain services and models for channel types and permission checks; domain code emits via events_manager rather than importing consumer internals."
+    evidence: [ev:events-domain]
+allowed_dependencies:
+  - {from: layer:composition, to: "*", note: "Composition root wires all modules."}
+  - {from: layer:domain, to: layer:shared, note: "Domain apps depend on shared foundations."}
+  - {from: layer:transport, to: layer:domain, note: "Events/consumers call domain services and models."}
+  - {from: component:base, to: component:commons, note: "base uses commons utilities."}
+  - {from: component:commons, to: component:base, note: "commons uses base utils."}
+  - {from: component:memberships, to: component:permissions, note: "memberships uses permission choices."}
+  - {from: component:permissions, to: component:users, note: "permissions references users models."}
+  - {from: layer:test-data, to: "*", note: "Tests and sampledata reference all modules."}
+violations:
+  - id: violation:workflows-stories-cycle
+    rule_ref: rule:no-cycles
+    severity: medium
+    description: "workflows.services imports stories.stories repositories/services while stories.stories.services imports workflows repositories/models; the two modules are mutually dependent."
+    evidence: [ev:workflows-services, ev:stories-services]
+  - id: violation:projects-workflows-cycle
+    rule_ref: rule:no-cycles
+    severity: medium
+    description: "projects.projects.repositories imports workflows repositories/models while workflows imports projects.projects models/services/api helpers."
+    evidence: [ev:projects-repositories, ev:workflows-services]
+  - id: violation:workspaces-projects-cycle
+    rule_ref: rule:no-cycles
+    severity: medium
+    description: "workspaces.workspaces.repositories imports projects.projects.models while projects imports workspaces.workspaces models and api helpers."
+    evidence: [ev:workspaces-repositories, ev:projects-repositories]
+  - id: violation:memberships-domain-inversion
+    rule_ref: rule:shared-downward-only
+    severity: low
+    description: "memberships (shared machinery) imports projects.projects.models and workspaces.workspaces.models at runtime, inverting the intended downward-only shared layer."
+    evidence: [ev:memberships-repositories]
+coupling_hotspots:
+  - id: hotspot:users-domain-hub
+    description: "users/services, users/repositories, users/serializers, and users/admin import auth, memberships, projects.*, and workspaces.*, making User a cross-domain hub."
+    components: [component:users]
+    evidence: [ev:users-services]
+  - id: hotspot:events-domain-models
+    description: "events/channels.py and event_manager.py import projects/workspaces/users models at module scope; actions.py imports their services and permissions."
+    components: [component:events]
+    evidence: [ev:events-domain]
+  - id: hotspot:cross-app-api-helpers
+    description: "api modules import sibling api helpers across apps: projects->workspaces, workflows->projects, stories->workflows."
+    components: [component:projects, component:workflows, component:stories]
+    evidence: [ev:stories-services, ev:projects-repositories]
+  - id: hotspot:membership-cascade
+    description: "Membership/invitation deletion cascades across domains: projects.invitations/services imports workspaces.*; projects.memberships/services imports stories.assignments; workspaces.memberships/services imports projects.* and stories.assignments."
+    components: [component:memberships, component:projects, component:workspaces, component:stories]
+    evidence: [ev:projects-invitations-services, ev:projects-memberships-services, ev:workspaces-repositories]
+  - id: hotspot:base-sampledata
+    description: "base/sampledata and base/db/management reference every domain model for seeding; a deliberate exception but concentrated coupling."
+    components: [component:base]
+    evidence: [ev:base-sampledata]

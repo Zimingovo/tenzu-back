@@ -1,0 +1,131 @@
+schema_version: "1.0"
+artifact: contracts
+artifact_id: scope:src/users/serializers/contracts
+scope:
+  id: scope:src/users/serializers
+  kind: path
+  source: /home/ubuntu/tenzu-back/src/users/serializers
+  docs_path: /home/user/.pi/agent/workspaces/--home-ubuntu-tenzu-back--/docs/agent/api/scopes/by-path/src/users/serializers
+status: current
+evidence_mode: observed
+last_validated: "2026-12-09T01:42:35Z"
+owners:
+  primary: null
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:scopes
+    - repo:data-model
+    - repo:dependency-rules
+  scopes:
+    - scope:repo
+    - scope:src/users/serializers
+  contracts: []
+evidence:
+  - id: ev:user-nested-def
+    kind: source
+    path: src/users/serializers/nested.py
+    symbol: UserNestedSerializer
+    command: null
+    observation: "Field set is exactly id (UUIDB64), username (str), full_name (str), color (int), email (EmailStr); inherits BaseSchema."
+    confidence: high
+  - id: ev:base-schema-config
+    kind: source
+    path: src/base/serializers/__init__.py
+    symbol: BaseSchema
+    command: null
+    observation: "BaseSchema sets alias_generator=to_camel, validate_by_name=True, validate_by_alias=True, from_attributes=True; responses alias fields to camelCase and id to UUIDB64."
+    confidence: high
+  - id: ev:user-nested-imports
+    kind: command
+    path: null
+    symbol: null
+    command: "grep -rln 'from users.serializers.nested import UserNestedSerializer' src --include='*.py'"
+    observation: "13 modules import UserNestedSerializer: 12 external consumers plus the owner-internal users/serializers/__init__.py subclassing site."
+    confidence: high
+  - id: ev:user-model-fields
+    kind: source
+    path: src/users/models.py
+    symbol: User
+    command: null
+    observation: "User model carries sensitive fields not in the serializer (password, last_login, is_active, is_superuser, date_joined, date_verification, accepted_terms_of_service, accepted_privacy_policy) that must never leak through serialization."
+    confidence: high
+  - id: ev:contract-test
+    kind: source
+    path: src/tests/contracts/test_user_serialization_contract.py
+    symbol: null
+    command: null
+    observation: "Untracked characterization test asserts the frozen field set (test_C1) and forbidden-field denylist (test_no_forbidden_field_exposed), plus alias/encoding and snapshot assertions."
+    confidence: high
+unknowns:
+  - "The task statement says 8 import sites; grep observes 13 (12 external + 1 owner-internal). The 8 is recorded as a stale or domain-level count."
+  - "is_staff and email_verified are denylist guards that are not current User model fields; they are kept as future-proof denials."
+  - "No committed test asserts the field set today; the characterization test file is present but untracked."
+contracts:
+  - id: contract:user-nested-serializer
+    kind: api-serialization-schema
+    summary: "Cross-domain nested user embedding. UserNestedSerializer field set is frozen to id/username/full_name/color/email, aliased to camelCase (fullName), with id encoded as UUIDB64 and email typed EmailStr."
+    owner: scope:src/users/serializers
+    consumers:
+      - src/stories/stories/events/content.py
+      - src/stories/stories/notifications/content.py
+      - src/stories/stories/serializers/__init__.py
+      - src/stories/comments/notifications/content.py
+      - src/stories/assignments/notifications/content.py
+      - src/stories/assignments/serializers/__init__.py
+      - src/projects/projects/events/content.py
+      - src/notifications/serializers.py
+      - src/comments/serializers/__init__.py
+      - src/comments/serializers/nested.py
+      - src/memberships/serializers/__init__.py
+      - src/workspaces/workspaces/events/content.py
+    consumer_note: "Owner-internal consumer src/users/serializers/__init__.py subclasses this serializer (UserSerializer, UserSearchSerializer) and is not listed as an external consumer."
+    compatibility: "Additive-only: adding an optional field is a compatible extension; removing, renaming, or re-typing an existing field is a breaking change for every nested response in the consumers above."
+    failure_semantics: "Field drift does not raise at runtime; it silently alters the HTTP payload shape of every nested user object across 12 external modules. Detection is test/contract-time only."
+    security_notes: "email is the only PII attribute exposed and must remain the sole identity field. password, last_login, is_active, is_superuser, is_staff, date_joined, date_verification, email_verified, auth_data, accepted_terms_of_service, and accepted_privacy_policy must never be serialized (see invariant:user-nested-no-forbidden-fields)."
+    observability_notes: null
+    fields:
+      - name: id
+        type: UUIDB64
+        alias: id
+        required: true
+        notes: "base64-encoded UUID; decode_b64str_to_uuid must round-trip to the user id."
+      - name: username
+        type: str
+        alias: username
+        required: true
+        notes: "lowercased by the model; emitted as-is."
+      - name: full_name
+        type: str
+        alias: fullName
+        required: true
+        notes: "camelCase alias via BaseSchema alias_generator=to_camel."
+      - name: color
+        type: int
+        alias: color
+        required: true
+        notes: "bounded by NUM_COLORS in the model; serialized as an integer."
+      - name: email
+        type: EmailStr
+        alias: email
+        required: true
+        notes: "PII; must remain the only identity/contact attribute."
+    forbidden_fields:
+      - password
+      - last_login
+      - is_active
+      - is_superuser
+      - is_staff
+      - date_joined
+      - date_verification
+      - email_verified
+      - auth_data
+      - accepted_terms_of_service
+      - accepted_privacy_policy
+    related_refs:
+      - entity:user
+      - invariant:user-nested-no-forbidden-fields
+      - issue:user-nested-contract-uncovered
+      - testplan:user-serialization-contract
+      - hotspot:users-domain-hub
+    evidence: [ev:user-nested-def, ev:base-schema-config, ev:user-nested-imports, ev:user-model-fields, ev:contract-test]

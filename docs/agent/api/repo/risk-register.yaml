@@ -1,0 +1,404 @@
+schema_version: "1.0"
+artifact: risk_register
+artifact_id: repo:risk-register
+scope:
+  id: scope:repo
+  kind: repo
+  source: /home/ubuntu/tenzu-back
+  docs_path: /home/user/.pi/agent/workspaces/--home-ubuntu-tenzu-back--/docs/agent/api/repo
+status: current
+evidence_mode: observed
+last_validated: "2026-11-28T01:46:06Z"
+owners:
+  primary: null
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:scopes
+    - repo:repo-inventory
+    - repo:architecture
+    - repo:data-model
+    - repo:invariants
+    - repo:dependency-rules
+    - repo:design-issues
+  scopes:
+    - scope:repo
+  contracts: []
+evidence:
+  - id: ev:permissions
+    kind: source
+    path: src/permissions/choices.py
+    symbol: null
+    command: null
+    observation: "Permission enums declare dependency relations; roles store permission lists as ArrayField."
+    confidence: high
+  - id: ev:events-actions
+    kind: source
+    path: src/events/actions.py
+    symbol: null
+    command: null
+    observation: "Websocket subscriptions check VIEW permission; lost-permissions action unsubscribes clients."
+    confidence: high
+  - id: ev:api
+    kind: source
+    path: src/configurations/api.py
+    symbol: null
+    command: null
+    observation: "Ninja API routes are JWT-authenticated by default; TenzuServiceException maps to structured 400."
+    confidence: high
+  - id: ev:settings
+    kind: source
+    path: src/configurations/settings.py
+    symbol: null
+    command: null
+    observation: "JWT rotation+blacklist, Argon2 hashers, CORS allowlist, Sentry init, no metrics endpoint."
+    confidence: high
+  - id: ev:models
+    kind: source
+    path: src/projects/projects/models.py
+    symbol: null
+    command: null
+    observation: "Workspace -> Project -> Workflow/WorkflowStatus -> Story graph with memberships/roles/invitations."
+    confidence: high
+  - id: ev:token-blacklist-models
+    kind: source
+    path: src/ninja_jwt/token_blacklist/models.py
+    symbol: null
+    command: null
+    observation: "OutstandingToken and BlacklistedToken implement JWT blacklist on rotation."
+    confidence: high
+  - id: ev:file-size
+    kind: source
+    path: src/stories/attachments/api.py
+    symbol: null
+    command: null
+    observation: "Attachment uploads enforce File max_length = settings.MAX_UPLOAD_FILE_SIZE."
+    confidence: high
+  - id: ev:conf
+    kind: source
+    path: src/configurations/conf/__init__.py
+    symbol: null
+    command: null
+    observation: "MAX_UPLOAD_FILE_SIZE default 100MB and can be disabled; OAuth client settings; invitation limits; cron schedules."
+    confidence: high
+  - id: ev:storage-models
+    kind: source
+    path: src/commons/storage/models.py
+    symbol: null
+    command: null
+    observation: "StoragedObject uses deleted_at soft-delete with 90-day purge."
+    confidence: high
+  - id: ev:git-status
+    kind: command
+    path: null
+    symbol: null
+    command: git status --short
+    observation: "Untracked: src/.env, src/dev.env, src/configurations/conf/auth.py, src/locale/zh_Hans/."
+    confidence: high
+  - id: ev:install
+    kind: doc
+    path: INSTALL.md
+    symbol: null
+    command: null
+    observation: "Secrets.env and caddy.env are unversioned and required for local/dev runs."
+    confidence: high
+  - id: ev:oauth
+    kind: source
+    path: src/integrations/github/auth/services.py
+    symbol: null
+    command: null
+    observation: "OAuth login exchanges code for provider token, fetches user info, and links/creates the local user by email."
+    confidence: high
+  - id: ev:user-model
+    kind: source
+    path: src/users/models.py
+    symbol: null
+    command: null
+    observation: "User.email is unique; AuthData stores OAuth identifiers keyed by user."
+    confidence: high
+  - id: ev:events-manager
+    kind: source
+    path: src/events/event_manager.py
+    symbol: null
+    command: null
+    observation: "Event publish catches Redis AuthenticationError/ConnectionError and reports to Sentry, dropping the event silently otherwise."
+    confidence: high
+  - id: ev:tasksqueue
+    kind: source
+    path: src/configurations/conf/tasksqueue.py
+    symbol: null
+    command: null
+    observation: "procrastinate task modules registered; no dead-letter/retry configuration observed."
+    confidence: high
+  - id: ev:emails-tasks
+    kind: source
+    path: src/emails/tasks.py
+    symbol: null
+    command: null
+    observation: "send_email renders per-language and sends via SMTP/file backend as a procrastinate task."
+    confidence: high
+  - id: ev:notifications-tasks
+    kind: source
+    path: src/notifications/tasks.py
+    symbol: null
+    command: null
+    observation: "clean_read_notifications periodic task removes read notifications after retention window."
+    confidence: high
+  - id: ev:workspaces-repositories
+    kind: source
+    path: src/workspaces/workspaces/repositories.py
+    symbol: null
+    command: null
+    observation: "Workspace code reaches into projects.models; workspace membership deletion cascades into project memberships and story assignments."
+    confidence: high
+  - id: ev:projects-memberships-services
+    kind: source
+    path: src/projects/memberships/services.py
+    symbol: null
+    command: null
+    observation: "Project membership deletion imports stories.assignments repositories for successor cleanup."
+    confidence: high
+  - id: ev:memberships-models
+    kind: source
+    path: src/memberships/models.py
+    symbol: null
+    command: null
+    observation: "Role FK uses on_delete=RESTRICT; membership/invitation uniqueness constraints."
+    confidence: high
+  - id: ev:occ
+    kind: source
+    path: src/base/occ/repositories.py
+    symbol: null
+    command: null
+    observation: "OCC update increments version and checks current_version only for protected attributes."
+    confidence: high
+  - id: ev:ordering
+    kind: source
+    path: src/commons/ordering.py
+    symbol: null
+    command: null
+    observation: "OrderedMixin order default 100; reorder offsets computed between neighbors."
+    confidence: high
+  - id: ev:sequences
+    kind: source
+    path: src/base/db/sequences.py
+    symbol: null
+    command: null
+    observation: "PostgreSQL sequences allocate per-project story refs."
+    confidence: high
+  - id: ev:changelog
+    kind: doc
+    path: CHANGELOG.md
+    symbol: null
+    command: null
+    observation: "Records 'temporary fix of performance' with no follow-up."
+    confidence: high
+  - id: ev:pagination
+    kind: source
+    path: src/base/api/pagination.py
+    symbol: null
+    command: null
+    observation: "Offset/limit pagination default 10, max 100."
+    confidence: high
+  - id: ev:support
+    kind: doc
+    path: SUPPORT.md
+    symbol: null
+    command: null
+    observation: "Program should not be used in production in its current state."
+    confidence: high
+  - id: ev:security
+    kind: doc
+    path: SECURITY.md
+    symbol: null
+    command: null
+    observation: "Only versions >= 1.0 supported; older versions unsupported."
+    confidence: high
+  - id: ev:events-middlewares
+    kind: source
+    path: src/events/middlewares.py
+    symbol: null
+    command: null
+    observation: "AsyncCorrelationIdMiddleware propagates correlation-id for log tracing."
+    confidence: high
+  - id: ev:pytest-ini
+    kind: config
+    path: src/pytest.ini
+    symbol: null
+    command: null
+    observation: "pytest addopts ignore tests/integration and tests/unit."
+    confidence: high
+  - id: ev:mypy-ini
+    kind: config
+    path: .mypy.ini
+    symbol: null
+    command: null
+    observation: "Strict mypy config exists but is not wired into pre-commit or CI."
+    confidence: high
+  - id: ev:dockerfile
+    kind: config
+    path: buildrun/docker/tenzu/Dockerfile
+    symbol: null
+    command: null
+    observation: "Production image installs prod.txt via uv and optionally pip-installs EXTRA_PACKAGES."
+    confidence: high
+  - id: ev:requirements
+    kind: config
+    path: buildrun/docker/tenzu/requirements/commons.in
+    symbol: null
+    command: null
+    observation: "Dependencies are compiled from .in manifests; no hash-pinning observed."
+    confidence: high
+  - id: ev:github-workflow
+    kind: config
+    path: .github/workflows/docker-image.yml
+    symbol: null
+    command: null
+    observation: "GitHub Actions builds/pushes GHCR image on tags with artifact attestation."
+    confidence: high
+  - id: ev:base-sampledata
+    kind: source
+    path: src/base/sampledata/factories.py
+    symbol: null
+    command: null
+    observation: "load_sampledata command and factories seed demo/test data into the database."
+    confidence: high
+unknowns:
+  - "No incident history or production runbooks exist to calibrate severity."
+  - "No load-test or security-test results are present in the repository."
+risks:
+  - id: risk:authorization-bypass
+    title: "Authorization bypass through incomplete permission enforcement"
+    severity: high
+    confidence: medium
+    status: open
+    evidence_refs: [ev:permissions, ev:events-actions, ev:api]
+    affected_refs: [component:permissions, component:events, entity:workspace-role, entity:project-role, invariant:permission-gated-realtime, invariant:role-permission-dependencies, flow:websocket-events, flow:http-api]
+    recommended_action: "Add exhaustive permission tests for every API route and websocket action (subscribe, lost-permissions, role edit), and validate permission dependency chains."
+    mitigation_refs: [invariant:permission-gated-realtime, invariant:role-permission-dependencies]
+  - id: risk:tenancy-isolation
+    title: "Cross-tenant data leakage due to undocumented tenancy model"
+    severity: high
+    confidence: medium
+    status: open
+    evidence_refs: [ev:settings, ev:models]
+    affected_refs: [entity:workspace, entity:project, issue:tenancy-model, invariant:cors-csrf-allowlist]
+    recommended_action: "Define and document the tenancy/isolation model, add cross-workspace/project access tests, and consider database-level isolation if multi-tenant."
+    mitigation_refs: [invariant:unique-membership-per-scope]
+  - id: risk:token-theft-replay
+    title: "JWT theft or replay before blacklist enforcement"
+    severity: high
+    confidence: medium
+    status: open
+    evidence_refs: [ev:settings, ev:token-blacklist-models]
+    affected_refs: [entity:outstanding-token, entity:blacklisted-token, component:ninja-jwt, invariant:jwt-rotation-blacklist, flow:websocket-events]
+    recommended_action: "Keep access-token lifetime short, verify blacklist is enforced on both HTTP and websocket auth paths, and monitor token reuse."
+    mitigation_refs: [invariant:jwt-rotation-blacklist, invariant:expired-identity-cleanup]
+  - id: risk:file-upload-abuse
+    title: "File upload abuse or oversized stored objects"
+    severity: medium
+    confidence: high
+    status: open
+    evidence_refs: [ev:file-size, ev:conf, ev:storage-models]
+    affected_refs: [entity:attachment, entity:storaged-object, component:commons, component:attachments, invariant:upload-size-limit, invariant:soft-delete-then-purge]
+    recommended_action: "Enforce content-type allowlists for all uploads, keep size limits enabled in production, and monitor storage growth and cleanup tasks."
+    mitigation_refs: [invariant:upload-size-limit, invariant:soft-delete-then-purge]
+  - id: risk:secrets-leakage
+    title: "Secrets in untracked working-tree environment files"
+    severity: medium
+    confidence: high
+    status: open
+    evidence_refs: [ev:git-status, ev:install]
+    affected_refs: [issue:secrets-hygiene, issue:ldap-wip, component:configurations]
+    recommended_action: "Remove src/.env and src/dev.env from the working tree, confirm .gitignore coverage, and rotate any credentials that may have been exposed."
+  - id: risk:oauth-account-takeover
+    title: "OAuth account takeover via unverified provider email linking"
+    severity: high
+    confidence: medium
+    status: open
+    evidence_refs: [ev:oauth, ev:user-model]
+    affected_refs: [component:integrations, component:auth, entity:user-auth-data, entity:user, flow:oauth-login]
+    recommended_action: "Verify provider email ownership before linking, require email verification for social-created accounts, and add account-linking conflict tests."
+    mitigation_refs: [invariant:unique-user-identity]
+  - id: risk:realtime-event-loss
+    title: "Realtime events silently dropped on Redis failures"
+    severity: medium
+    confidence: medium
+    status: open
+    evidence_refs: [ev:events-manager, ev:events-actions]
+    affected_refs: [component:events, entity:notification, flow:websocket-events, invariant:permission-gated-realtime]
+    recommended_action: "Add event delivery idempotency/replay, client resubscribe handling, and alerting on Redis connection errors rather than only Sentry capture."
+  - id: risk:background-task-loss
+    title: "Background task failures without retry or dead-letter handling"
+    severity: medium
+    confidence: medium
+    status: open
+    evidence_refs: [ev:tasksqueue, ev:emails-tasks, ev:notifications-tasks]
+    affected_refs: [component:tasksqueue, component:emails, component:notifications, flow:background-tasks]
+    recommended_action: "Configure procrastinate retries and failure visibility; verify periodic cleanup tasks execute and alert on missed runs."
+  - id: risk:cascade-data-loss
+    title: "Data loss from cross-domain cascades and successor logic"
+    severity: medium
+    confidence: medium
+    status: open
+    evidence_refs: [ev:workspaces-repositories, ev:projects-memberships-services, ev:memberships-models]
+    affected_refs: [entity:workspace, entity:project, entity:story, hotspot:membership-cascade, invariant:unique-membership-per-scope]
+    recommended_action: "Review on_delete semantics and successor cleanup across workspace/project membership deletion; add integration tests for cascade outcomes."
+    mitigation_refs: [invariant:unique-membership-per-scope]
+  - id: risk:concurrency-corruption
+    title: "Concurrent updates corrupt ordering or references"
+    severity: medium
+    confidence: medium
+    status: open
+    evidence_refs: [ev:occ, ev:ordering, ev:sequences]
+    affected_refs: [entity:story, entity:workflow-status, invariant:optimistic-concurrency, invariant:ordered-collections, invariant:project-scoped-story-ref]
+    recommended_action: "Extend OCC protection to all mutable shared fields and add concurrency tests for reorder and reference allocation."
+    mitigation_refs: [invariant:optimistic-concurrency, invariant:project-scoped-story-ref]
+  - id: risk:performance-degradation
+    title: "Story/kanban performance debt under load"
+    severity: medium
+    confidence: medium
+    status: open
+    evidence_refs: [ev:changelog, ev:pagination]
+    affected_refs: [component:stories, component:workflows, flow:http-api, issue:performance-debt]
+    recommended_action: "Profile story listing and kanban endpoints, add load tests, and replace the changelog-noted temporary fix with a durable solution."
+  - id: risk:production-readiness
+    title: "Premature production use of an explicitly non-production project"
+    severity: high
+    confidence: high
+    status: open
+    evidence_refs: [ev:support, ev:security]
+    affected_refs: [issue:availability-slo, issue:metrics-gap, issue:generic-install, component:configurations]
+    recommended_action: "Gate production adoption; define availability/recovery SLOs, harden operations, and publish a generic install guide before launch."
+  - id: risk:observability-gap
+    title: "Insufficient observability for incident response"
+    severity: medium
+    confidence: high
+    status: open
+    evidence_refs: [ev:settings, ev:events-middlewares]
+    affected_refs: [issue:metrics-gap, component:configurations, component:events]
+    recommended_action: "Add a metrics endpoint and alerting, document runbooks, and ensure correlation-id is exposed through the full stack."
+  - id: risk:test-suite-gap
+    title: "Key test suites and type checking not enforced"
+    severity: medium
+    confidence: high
+    status: open
+    evidence_refs: [ev:pytest-ini, ev:mypy-ini]
+    affected_refs: [issue:integration-unit-ignored, issue:mypy-not-gated, issue:layering-contract]
+    recommended_action: "Re-enable tests/integration and tests/unit or retire them, and enable mypy in pre-commit/CI."
+  - id: risk:supply-chain
+    title: "Unpinned or arbitrary dependency installation in builds"
+    severity: low
+    confidence: medium
+    status: open
+    evidence_refs: [ev:dockerfile, ev:requirements, ev:github-workflow]
+    affected_refs: [component:configurations, component:tasksqueue]
+    recommended_action: "Pin dependency hashes, scan container images, and restrict the EXTRA_PACKAGES build argument."
+  - id: risk:sampledata-seed-in-prod
+    title: "Sample-data seeding available in non-development environments"
+    severity: low
+    confidence: low
+    status: open
+    evidence_refs: [ev:base-sampledata]
+    affected_refs: [component:base, hotspot:base-sampledata, component:manager-cli]
+    recommended_action: "Guard load_sampledata and fixtures so they refuse to run unless DEBUG/dev settings are active."

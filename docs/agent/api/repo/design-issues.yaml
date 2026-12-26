@@ -1,0 +1,295 @@
+schema_version: "1.0"
+artifact: design_issues
+artifact_id: repo:design-issues
+scope:
+  id: scope:repo
+  kind: repo
+  source: /home/ubuntu/tenzu-back
+  docs_path: /home/user/.pi/agent/workspaces/--home-ubuntu-tenzu-back--/docs/agent/api/repo
+status: current
+evidence_mode: mixed
+last_validated: "2026-11-28T01:40:17Z"
+owners:
+  primary: null
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:scopes
+    - repo:repo-inventory
+    - repo:architecture
+    - repo:data-model
+    - repo:invariants
+    - repo:dependency-rules
+  scopes:
+    - scope:repo
+  contracts: []
+evidence:
+  - id: ev:readme
+    kind: doc
+    path: README.md
+    symbol: null
+    command: null
+    observation: "README: Tenzu mission/features; roadmap kept on the website rather than in the repo; frontend separate."
+    confidence: high
+  - id: ev:support
+    kind: doc
+    path: SUPPORT.md
+    symbol: null
+    command: null
+    observation: "SUPPORT.md: program should not be used in production in its current state."
+    confidence: high
+  - id: ev:security
+    kind: doc
+    path: SECURITY.md
+    symbol: null
+    command: null
+    observation: "SECURITY.md: only versions >= 1.0 supported; no older-version support."
+    confidence: high
+  - id: ev:contributing
+    kind: doc
+    path: CONTRIBUTING.md
+    symbol: null
+    command: null
+    observation: "CONTRIBUTING.md: not yet ready to receive source code contributions."
+    confidence: high
+  - id: ev:install
+    kind: doc
+    path: INSTALL.md
+    symbol: null
+    command: null
+    observation: "INSTALL.md: dev setup internal-only, assumes biru.ovh domain and OVH endpoint; generic instructions promised but not present."
+    confidence: high
+  - id: ev:changelog
+    kind: doc
+    path: CHANGELOG.md
+    symbol: null
+    command: null
+    observation: "CHANGELOG: includes 'temporary fix of performance' entry and feature history; no architectural decisions documented."
+    confidence: high
+  - id: ev:pytest-ini
+    kind: config
+    path: src/pytest.ini
+    symbol: null
+    command: null
+    observation: "pytest addopts ignore tests/integration and tests/unit."
+    confidence: high
+  - id: ev:mypy-ini
+    kind: config
+    path: .mypy.ini
+    symbol: null
+    command: null
+    observation: "Strict mypy config exists but no CI/pre-commit gate runs it (hook commented out)."
+    confidence: high
+  - id: ev:precommit
+    kind: config
+    path: .pre-commit-config.yaml
+    symbol: null
+    command: null
+    observation: "pre-commit: ruff lint/format, whitespace, license headers; mypy hook commented out."
+    confidence: high
+  - id: ev:tests-layout
+    kind: source
+    path: src/tests
+    symbol: null
+    command: null
+    observation: "Tests contain tests/unit/taiga and tests/integration/taiga package names indicating Taiga lineage."
+    confidence: medium
+  - id: ev:conf
+    kind: source
+    path: src/configurations/conf/__init__.py
+    symbol: null
+    command: null
+    observation: "conf/auth.py (LDAP/account settings) is untracked and not imported by conf/__init__.py."
+    confidence: high
+  - id: ev:git-status
+    kind: command
+    path: null
+    symbol: null
+    command: git status --short
+    observation: "Untracked: src/.env, src/dev.env, src/configurations/conf/auth.py, src/locale/zh_Hans/."
+    confidence: high
+  - id: ev:import-map
+    kind: command
+    path: null
+    symbol: null
+    command: "python import analysis over src/*.py"
+    observation: "Cross-app import map reveals domain cycles and shared-layer inversion; no import-linter configured."
+    confidence: high
+  - id: ev:base-sampledata
+    kind: source
+    path: src/base/sampledata/factories.py
+    symbol: null
+    command: null
+    observation: "Sample-data seeding lives under base but references every domain model."
+    confidence: high
+  - id: ev:settings
+    kind: source
+    path: src/configurations/settings.py
+    symbol: null
+    command: null
+    observation: "Settings expose Sentry init, logging, CORS, JWT, and storage config; no metrics endpoint/exporter."
+    confidence: high
+unknowns:
+  - "No explicit architecture decision records (ADRs) exist in the repository; decisions are inferred from code/config."
+  - "Intent for the Taiga-derived code (fork vs rename vs inherited fixtures) is not documented."
+issues:
+  - id: issue:taiga-lineage
+    name: "Unconfirmed Taiga lineage"
+    kind: ambiguity
+    severity: medium
+    status: current
+    description: "Test packages are named tests/unit/taiga and tests/integration/taiga, suggesting the codebase derives from Taiga, but no fork/rename statement exists in the repo."
+    evidence: [ev:tests-layout]
+    related_refs: [issue:roadmap-not-in-repo]
+    recommendation: "Confirm and document lineage; clarify which Taiga-derived modules remain and their ownership."
+    confidence: medium
+  - id: issue:tenancy-model
+    name: "Undocumented tenancy/isolation model"
+    kind: ambiguity
+    severity: high
+    status: current
+    description: "It is unclear whether a Tenzu instance is single-tenant or multi-tenant; access control is via workspace/project memberships, but no database-level isolation exists."
+    evidence: [ev:settings]
+    related_refs: [invariant:cors-csrf-allowlist]
+    recommendation: "Document the tenancy model and whether row-level isolation or per-tenant DB separation is planned."
+    confidence: medium
+  - id: issue:availability-slo
+    name: "No availability/SLO targets"
+    kind: missing_evidence
+    severity: medium
+    status: current
+    description: "No availability target, uptime objective, or degradation policy is documented; the project is explicitly not production-ready."
+    evidence: [ev:support]
+    related_refs: [issue:metrics-gap]
+    recommendation: "Define availability/recovery objectives before production use."
+    confidence: high
+  - id: issue:metrics-gap
+    name: "No metrics endpoint or exporter"
+    kind: operability_gap
+    severity: medium
+    status: current
+    description: "Observability is limited to logs, correlation-id, and opt-in Sentry; no Prometheus/metrics endpoint or health detail is exposed."
+    evidence: [ev:settings]
+    related_refs: [issue:availability-slo]
+    recommendation: "Add a metrics endpoint and alerting hooks when operational targets are defined."
+    confidence: high
+  - id: issue:mypy-not-gated
+    name: "mypy strictness not enforced"
+    kind: quality_gap
+    severity: low
+    status: current
+    description: "A strict mypy configuration exists but the pre-commit hook is commented out and no CI job runs mypy."
+    evidence: [ev:mypy-ini, ev:precommit]
+    related_refs: [issue:layering-contract]
+    recommendation: "Enable mypy in pre-commit/CI or intentionally document why it is deferred."
+    confidence: high
+  - id: issue:integration-unit-ignored
+    name: "Integration and unit suites excluded by default"
+    kind: quality_gap
+    severity: medium
+    status: current
+    description: "pytest addopts ignore tests/integration and tests/unit, so the default CI test job runs only the app-level suites; 33 unit and 9 integration modules are not exercised by default."
+    evidence: [ev:pytest-ini, ev:tests-layout]
+    related_refs: []
+    recommendation: "Re-enable or intentionally retire the ignored suites; document the decision."
+    confidence: high
+  - id: issue:ldap-wip
+    name: "Untracked LDAP/account settings"
+    kind: structural_drift
+    severity: medium
+    status: current
+    description: "src/configurations/conf/auth.py contains LDAP/account settings but is untracked and not imported by conf/__init__.py, leaving incomplete work in the working tree."
+    evidence: [ev:conf, ev:git-status]
+    related_refs: [issue:secrets-hygiene]
+    recommendation: "Finish and wire the settings or remove the file; commit the intended integration."
+    confidence: high
+  - id: issue:zh-hans-wip
+    name: "Untracked Simplified Chinese locale"
+    kind: structural_drift
+    severity: low
+    status: current
+    description: "src/locale/zh_Hans exists in the working tree but is untracked; tracked locales are en_US, es_ES, fr_FR."
+    evidence: [ev:git-status]
+    related_refs: []
+    recommendation: "Commit the locale when complete or drop it until ready."
+    confidence: high
+  - id: issue:generic-install
+    name: "Internal-only installation guide"
+    kind: operability_gap
+    severity: medium
+    status: current
+    description: "INSTALL.md states the setup assumes biru.ovh domain ownership and an OVH endpoint; a generic guide is promised but absent."
+    evidence: [ev:install]
+    related_refs: [issue:contrib-policy]
+    recommendation: "Publish a generic setup path to enable self-hosted adoption."
+    confidence: high
+  - id: issue:success-metrics-undefined
+    name: "Success metrics undefined"
+    kind: missing_evidence
+    severity: low
+    status: current
+    description: "No product success metrics, SLOs, or analytics are defined in the repository; CI coverage is the only proxy metric."
+    evidence: [ev:readme]
+    related_refs: [issue:availability-slo]
+    recommendation: "Define product and reliability success metrics when product goals stabilize."
+    confidence: high
+  - id: issue:sampledata-ownership
+    name: "Sample-data ownership under base"
+    kind: ownership_gap
+    severity: low
+    status: current
+    description: "Sample-data factories and fixtures live in base/sampledata and base/db/management, coupling the shared foundation to every domain model."
+    evidence: [ev:base-sampledata, ev:import-map]
+    related_refs: [hotspot:base-sampledata]
+    recommendation: "Move seed data to a dedicated module or document the base/sampledata exception explicitly."
+    confidence: high
+  - id: issue:layering-contract
+    name: "No enforced layering contract"
+    kind: ownership_gap
+    severity: medium
+    status: current
+    description: "Layering is convention-only; no import-linter or architecture tests exist, and domain cycles (workflows<->stories, projects<->workflows, workspaces<->projects) are present."
+    evidence: [ev:import-map]
+    related_refs: [violation:workflows-stories-cycle, violation:projects-workflows-cycle, violation:workspaces-projects-cycle]
+    recommendation: "Introduce import-linter or architecture tests and resolve or explicitly allow the cycles."
+    confidence: high
+  - id: issue:performance-debt
+    name: "Known performance debt"
+    kind: deferred_decision
+    severity: medium
+    status: current
+    description: "CHANGELOG records a 'temporary fix of performance' but no follow-up or profiling/load-testing strategy is present."
+    evidence: [ev:changelog]
+    related_refs: []
+    recommendation: "Profile story/kanban listing and replace the temporary fix with a durable solution."
+    confidence: medium
+  - id: issue:contrib-policy
+    name: "Contributions not yet accepted"
+    kind: process
+    severity: low
+    status: current
+    description: "CONTRIBUTING.md states the project is not ready to receive source-code contributions."
+    evidence: [ev:contributing]
+    related_refs: [issue:generic-install]
+    recommendation: "Revisit contribution policy as the project stabilizes."
+    confidence: high
+  - id: issue:roadmap-not-in-repo
+    name: "Roadmap external to repository"
+    kind: ambiguity
+    severity: low
+    status: current
+    description: "The roadmap lives only on the Tenzu website; code does not reveal planned post-Kanban scope."
+    evidence: [ev:readme]
+    related_refs: [issue:taiga-lineage]
+    recommendation: "Mirror a short roadmap in the repo or ADR backlog for agent/contributor context."
+    confidence: high
+  - id: issue:secrets-hygiene
+    name: "Untracked environment files with secrets"
+    kind: security_boundary
+    severity: medium
+    status: current
+    description: "src/.env and src/dev.env exist untracked in the working tree and contain secrets/config; only sample templates are tracked."
+    evidence: [ev:git-status]
+    related_refs: [issue:ldap-wip]
+    recommendation: "Keep secrets out of the working tree and confirm .gitignore coverage for local env files."
+    confidence: high
