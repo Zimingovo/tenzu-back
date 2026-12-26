@@ -1,0 +1,69 @@
+schema_version: "1.0"
+artifact: invariants
+artifact_id: scope:src/users/serializers/invariants
+scope:
+  id: scope:src/users/serializers
+  kind: path
+  source: /home/ubuntu/tenzu-back/src/users/serializers
+  docs_path: /home/user/.pi/agent/workspaces/--home-ubuntu-tenzu-back--/docs/agent/api/scopes/by-path/src/users/serializers
+status: current
+evidence_mode: observed
+last_validated: "2026-12-09T01:42:35Z"
+owners:
+  primary: null
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:scopes
+    - repo:data-model
+    - repo:invariants
+  scopes:
+    - scope:repo
+    - scope:src/users/serializers
+  contracts:
+    - contract:user-nested-serializer
+evidence:
+  - id: ev:user-nested-def
+    kind: source
+    path: src/users/serializers/nested.py
+    symbol: UserNestedSerializer
+    command: null
+    observation: "UserNestedSerializer allowlists id, username, full_name, color, email and therefore structurally excludes all other User fields."
+    confidence: high
+  - id: ev:user-model-fields
+    kind: source
+    path: src/users/models.py
+    symbol: User
+    command: null
+    observation: "User model has password, last_login, is_active, is_superuser, date_joined, date_verification, accepted_terms_of_service, accepted_privacy_policy, and reverse auth_data that must never be emitted."
+    confidence: high
+  - id: ev:user-serializers-subclass
+    kind: source
+    path: src/users/serializers/__init__.py
+    symbol: null
+    command: null
+    observation: "UserSerializer adds lang; UserSearchSerializer adds user_is_member and user_has_pending_invitation. Neither adds any forbidden field."
+    confidence: high
+  - id: ev:contract-test
+    kind: source
+    path: src/tests/contracts/test_user_serialization_contract.py
+    symbol: null
+    command: null
+    observation: "test_no_forbidden_field_exposed asserts the intersection of model_fields with the denylist is empty for UserNestedSerializer, UserSerializer, and UserSearchSerializer."
+    confidence: high
+unknowns:
+  - "is_staff and email_verified are denylist guards with no current model field; retained to fail closed if a future field is introduced."
+  - "The denylist is serialization-scoped, not an exhaustive list of sensitive User attributes."
+invariants:
+  - id: invariant:user-nested-no-forbidden-fields
+    name: "Forbidden user fields never serialized"
+    kind: security
+    description: "No user response built on UserNestedSerializer, UserSerializer, or UserSearchSerializer may expose password, last_login, is_active, is_superuser, is_staff, date_joined, date_verification, email_verified, auth_data, accepted_terms_of_service, or accepted_privacy_policy."
+    scope: [entity:user]
+    enforcement: "src/users/serializers/nested.py allowlist (UserNestedSerializer); src/users/serializers/__init__.py subclasses; src/tests/contracts/test_user_serialization_contract.py test_no_forbidden_field_exposed."
+    status: current
+    related_refs:
+      - contract:user-nested-serializer
+      - issue:user-nested-contract-uncovered
+      - testplan:user-serialization-contract
+    evidence: [ev:user-nested-def, ev:user-model-fields, ev:user-serializers-subclass, ev:contract-test]

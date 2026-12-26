@@ -1,0 +1,399 @@
+schema_version: "1.0"
+artifact: change_guide
+artifact_id: repo:change-guide
+scope:
+  id: scope:repo
+  kind: repo
+  source: /home/ubuntu/tenzu-back
+  docs_path: /home/user/.pi/agent/workspaces/--home-ubuntu-tenzu-back--/docs/agent/api/repo
+status: current
+evidence_mode: mixed
+last_validated: "2026-11-28T01:53:01Z"
+owners:
+  primary: null
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:scopes
+    - repo:repo-inventory
+    - repo:architecture
+    - repo:data-model
+    - repo:invariants
+    - repo:dependency-rules
+    - repo:design-issues
+    - repo:risk-register
+    - repo:validation-baseline
+    - repo:agent-operating-guide
+  scopes:
+    - scope:repo
+  contracts: []
+evidence:
+  - id: ev:architecture
+    kind: artifact
+    path: repo/architecture.yaml
+    symbol: null
+    command: null
+    observation: "Owner of components, style, boundaries, flows, reliability/observability/security expectations, deployment shape."
+    confidence: high
+  - id: ev:data-model
+    kind: artifact
+    path: repo/data-model.yaml
+    symbol: null
+    command: null
+    observation: "Owner of entities, lifecycles, serialized formats, retention/compliance notes."
+    confidence: high
+  - id: ev:invariants
+    kind: artifact
+    path: repo/invariants.yaml
+    symbol: null
+    command: null
+    observation: "Owner of correctness/security/consistency/retention invariants and enforcement locations."
+    confidence: high
+  - id: ev:dependency-rules
+    kind: artifact
+    path: repo/dependency-rules.yaml
+    symbol: null
+    command: null
+    observation: "Owner of layers, dependency rules, violations, and coupling hotspots."
+    confidence: high
+  - id: ev:design-issues
+    kind: artifact
+    path: repo/design-issues.yaml
+    symbol: null
+    command: null
+    observation: "Owner of structural drift, ambiguity, ownership/quality/operability gaps."
+    confidence: high
+  - id: ev:risk-register
+    kind: artifact
+    path: repo/risk-register.yaml
+    symbol: null
+    command: null
+    observation: "Owner of ranked risks, affected refs, and recommended actions."
+    confidence: high
+  - id: ev:validation-baseline
+    kind: artifact
+    path: repo/validation-baseline.yaml
+    symbol: null
+    command: null
+    observation: "Owner of command status, blockers, and recommended validation order."
+    confidence: high
+  - id: ev:agent-operating-guide
+    kind: artifact
+    path: repo/agent-operating-guide.yaml
+    symbol: null
+    command: null
+    observation: "Owner of operating rules, required workflows, validation expectations, and forbidden shortcuts."
+    confidence: high
+  - id: ev:scopes
+    kind: artifact
+    path: repo/scopes.yaml
+    symbol: null
+    command: null
+    observation: "Owner of scope routing and ownership."
+    confidence: high
+  - id: ev:repo-inventory
+    kind: artifact
+    path: repo/repo-inventory.yaml
+    symbol: null
+    command: null
+    observation: "Owner of directories, entry points, commands, external boundaries, and configs."
+    confidence: high
+  - id: ev:settings
+    kind: source
+    path: src/configurations/settings.py
+    symbol: null
+    command: null
+    observation: "Settings define JWT, CORS, hashers, INSTALLED_APPS; changes here are high-blast-radius."
+    confidence: high
+  - id: ev:precommit
+    kind: config
+    path: .pre-commit-config.yaml
+    symbol: null
+    command: null
+    observation: "pre-commit enforces ruff, whitespace, yaml, license headers."
+    confidence: high
+  - id: ev:gitlab-ci
+    kind: config
+    path: .gitlab-ci.yml
+    symbol: null
+    command: null
+    observation: "CI enforces pytest and makemigrations --check."
+    confidence: high
+unknowns:
+  - "No contracts.yaml exists yet; API/storage/email/events contracts are currently covered by data-model serialized_formats and architecture boundaries."
+  - "No ADR records exist yet; architectural decisions are inferred."
+change_workflows:
+  - id: change:model
+    name: "Model or schema change"
+    when: "Adding/changing Django models, fields, constraints, indexes, or migrations."
+    owner_artifacts: [repo:data-model, repo:invariants]
+    checklist_ref: checklist:model-change
+    validation_refs: [command:makemigrations-check, command:pytest, command:manage-check]
+    risk_refs: [risk:concurrency-corruption, risk:cascade-data-loss]
+  - id: change:api
+    name: "API or serialization change"
+    when: "Changing Ninja routers, schemas, serializers, pagination, or error envelopes."
+    owner_artifacts: [repo:data-model, repo:architecture]
+    checklist_ref: checklist:api-change
+    validation_refs: [command:pytest, command:manage-check]
+    risk_refs: [risk:performance-degradation]
+  - id: change:permission
+    name: "Permission or role change"
+    when: "Changing permission enums, checks, role defaults, or websocket subscription gating."
+    owner_artifacts: [repo:invariants, repo:data-model]
+    checklist_ref: checklist:permission-change
+    validation_refs: [command:pytest]
+    risk_refs: [risk:authorization-bypass, risk:tenancy-isolation]
+  - id: change:auth
+    name: "Authentication or token change"
+    when: "Changing JWT settings, ninja_jwt, OAuth integrations, or password hashing."
+    owner_artifacts: [repo:invariants, repo:architecture]
+    checklist_ref: checklist:auth-change
+    validation_refs: [command:pytest]
+    risk_refs: [risk:token-theft-replay, risk:oauth-account-takeover]
+  - id: change:websocket
+    name: "Websocket or realtime change"
+    when: "Changing events consumers, actions, channels, or pub/sub publish paths."
+    owner_artifacts: [repo:architecture, repo:invariants]
+    checklist_ref: checklist:websocket-change
+    validation_refs: [command:pytest]
+    risk_refs: [risk:realtime-event-loss, risk:authorization-bypass]
+  - id: change:storage
+    name: "Storage or upload change"
+    when: "Changing storage backends, StoragedObject/Attachment handling, or upload limits."
+    owner_artifacts: [repo:data-model, repo:invariants]
+    checklist_ref: checklist:storage-change
+    validation_refs: [command:pytest]
+    risk_refs: [risk:file-upload-abuse]
+  - id: change:task
+    name: "Background task change"
+    when: "Changing procrastinate tasks, periodic schedules, or task module registration."
+    owner_artifacts: [repo:architecture, repo:invariants]
+    checklist_ref: checklist:task-change
+    validation_refs: [command:pytest]
+    risk_refs: [risk:background-task-loss]
+  - id: change:dependency
+    name: "Dependency change"
+    when: "Editing requirements .in/.txt or build images."
+    owner_artifacts: [repo:repo-inventory]
+    checklist_ref: checklist:dependency-change
+    validation_refs: [command:compile-dep, command:pytest]
+    risk_refs: [risk:supply-chain]
+  - id: change:config
+    name: "Configuration or environment change"
+    when: "Changing settings/conf, env templates, Dockerfile, or CI."
+    owner_artifacts: [repo:repo-inventory, repo:architecture]
+    checklist_ref: checklist:config-change
+    validation_refs: [command:manage-check]
+    risk_refs: [risk:secrets-leakage, risk:production-readiness, risk:observability-gap]
+  - id: change:cascade
+    name: "Deletion or cascade change"
+    when: "Changing on_delete semantics, membership/invitation deletion, or successor cleanup."
+    owner_artifacts: [repo:data-model, repo:invariants]
+    checklist_ref: checklist:cascade-change
+    validation_refs: [command:pytest]
+    risk_refs: [risk:cascade-data-loss]
+  - id: change:structured-artifact
+    name: "Structured artifact change"
+    when: "Creating/updating repo/*.yaml or scopes."
+    owner_artifacts: [repo:scopes, repo:agent-operating-guide]
+    checklist_ref: checklist:structured-artifact-change
+    validation_refs: []
+    risk_refs: []
+routing:
+  model_change:
+    owner_artifact: repo:data-model
+    checklist: checklist:model-change
+    risks: [risk:concurrency-corruption, risk:cascade-data-loss]
+    validation: [command:makemigrations-check, command:pytest, command:manage-check]
+  api_change:
+    owner_artifact: repo:data-model
+    checklist: checklist:api-change
+    risks: [risk:performance-degradation]
+    validation: [command:pytest, command:manage-check]
+  permission_change:
+    owner_artifact: repo:invariants
+    checklist: checklist:permission-change
+    risks: [risk:authorization-bypass, risk:tenancy-isolation]
+    validation: [command:pytest]
+  auth_change:
+    owner_artifact: repo:invariants
+    checklist: checklist:auth-change
+    risks: [risk:token-theft-replay, risk:oauth-account-takeover]
+    validation: [command:pytest]
+  websocket_change:
+    owner_artifact: repo:architecture
+    checklist: checklist:websocket-change
+    risks: [risk:realtime-event-loss, risk:authorization-bypass]
+    validation: [command:pytest]
+  storage_change:
+    owner_artifact: repo:data-model
+    checklist: checklist:storage-change
+    risks: [risk:file-upload-abuse]
+    validation: [command:pytest]
+  task_change:
+    owner_artifact: repo:architecture
+    checklist: checklist:task-change
+    risks: [risk:background-task-loss]
+    validation: [command:pytest]
+  dependency_change:
+    owner_artifact: repo:repo-inventory
+    checklist: checklist:dependency-change
+    risks: [risk:supply-chain]
+    validation: [command:compile-dep, command:pytest]
+  config_change:
+    owner_artifact: repo:repo-inventory
+    checklist: checklist:config-change
+    risks: [risk:secrets-leakage, risk:production-readiness, risk:observability-gap]
+    validation: [command:manage-check]
+  cascade_change:
+    owner_artifact: repo:data-model
+    checklist: checklist:cascade-change
+    risks: [risk:cascade-data-loss]
+    validation: [command:pytest]
+  structured_artifact_change:
+    owner_artifact: repo:scopes
+    checklist: checklist:structured-artifact-change
+    risks: []
+    validation: []
+doc_update_rules:
+  - id: doc-rule:entities
+    when: "A Django model, through table, or token table is added/changed."
+    owner_artifact: repo:data-model
+    action: "Upsert entity record with fields/relationships/constraints/classification; update lifecycles and serialized_formats when affected."
+  - id: doc-rule:invariants
+    when: "A correctness/security/consistency/retention rule is added, changed, or its enforcement location moves."
+    owner_artifact: repo:invariants
+    action: "Upsert invariant record with enforcement path and evidence."
+  - id: doc-rule:components
+    when: "A module's responsibility, path, or cross-app dependencies change."
+    owner_artifact: repo:architecture
+    action: "Update components, dependency_direction, and execution_flows."
+  - id: doc-rule:risks
+    when: "A new failure mode is discovered or an existing risk is resolved/mitigated."
+    owner_artifact: repo:risk-register
+    action: "Upsert risk record; remove resolved risks or mark deprecated only if still referenced."
+  - id: doc-rule:issues
+    when: "Structural drift, ambiguity, or ownership/quality gaps are resolved or introduced."
+    owner_artifact: repo:design-issues
+    action: "Upsert issue record; delete resolved issues per current-truth rule."
+  - id: doc-rule:dependency-rules
+    when: "Layering or imports change, or a new cycle/inversion is introduced."
+    owner_artifact: repo:dependency-rules
+    action: "Update layers, rules, violations, and coupling_hotspots."
+  - id: doc-rule:commands
+    when: "A command, its working directory, or its purpose changes."
+    owner_artifact: repo:repo-inventory
+    action: "Upsert command record; mirror status in validation-baseline."
+  - id: doc-rule:scopes
+    when: "A new focus/path/domain scope is adopted."
+    owner_artifact: repo:scopes
+    action: "Add scope record and routing rule; create scoped docs under scopes/by-path or scopes/by-domain."
+  - id: doc-rule:no-duplication
+    when: "Always."
+    owner_artifact: repo:agent-operating-guide
+    action: "This guide only routes and references owner artifacts; it never duplicates owner facts."
+checklists:
+  - id: checklist:model-change
+    name: "Model change"
+    order: 1
+    steps:
+      - "Identify affected entities and relationships in repo:data-model."
+      - "Preserve invariants (UUID PKs, uniqueness, OCC version, ordering, project-scoped refs)."
+      - "Generate migrations and run command:makemigrations-check."
+      - "Update data-model.yaml and invariants.yaml if semantics changed."
+      - "Run command:manage-check and command:pytest."
+    owner_artifacts: [repo:data-model, repo:invariants]
+    refs: [invariant:uuid-primary-key, invariant:optimistic-concurrency, invariant:ordered-collections, risk:concurrency-corruption]
+  - id: checklist:api-change
+    name: "API/serialization change"
+    order: 2
+    steps:
+      - "Keep camelCase aliases, UUIDB64, data/error envelopes, and pagination headers."
+      - "Update affected serializers and check cross-app api helpers."
+      - "Add/adjust API tests and run command:pytest."
+    owner_artifacts: [repo:data-model, repo:architecture]
+    refs: [invariant:json-response-shape, invariant:service-exception-mapping, hotspot:cross-app-api-helpers]
+  - id: checklist:permission-change
+    name: "Permission/role change"
+    order: 3
+    steps:
+      - "Update permission enums and their dependency relations."
+      - "Verify API and websocket checks still enforce VIEW/MODIFY/delete dependencies."
+      - "Add tests for role edit, subscribe, and lost-permissions."
+    owner_artifacts: [repo:invariants, repo:data-model]
+    refs: [invariant:permission-gated-realtime, invariant:role-permission-dependencies, risk:authorization-bypass]
+  - id: checklist:auth-change
+    name: "Authentication/token change"
+    order: 4
+    steps:
+      - "Preserve access/refresh rotation, blacklist-after-rotation, and Argon2-first hashing."
+      - "Verify blacklist enforcement on HTTP and websocket auth paths."
+      - "Add token rotation/blacklist and OAuth linking tests."
+    owner_artifacts: [repo:invariants, repo:architecture]
+    refs: [invariant:jwt-rotation-blacklist, invariant:argon2-passwords, risk:token-theft-replay, risk:oauth-account-takeover]
+  - id: checklist:websocket-change
+    name: "Websocket/realtime change"
+    order: 5
+    steps:
+      - "Keep subscribe permission checks and lost-permissions unsubscribe."
+      - "Keep channel naming stable (system/users/projects/workspaces b64id)."
+      - "Handle Redis publish failures without corrupting request flow."
+    owner_artifacts: [repo:architecture, repo:invariants]
+    refs: [invariant:permission-gated-realtime, flow:websocket-events, risk:realtime-event-loss]
+  - id: checklist:storage-change
+    name: "Storage/upload change"
+    order: 6
+    steps:
+      - "Keep upload size limit and content-type validation."
+      - "Keep soft-delete then 90-day purge semantics."
+      - "Verify S3 and filesystem backends both behave."
+    owner_artifacts: [repo:data-model, repo:invariants]
+    refs: [invariant:upload-size-limit, invariant:soft-delete-then-purge, risk:file-upload-abuse]
+  - id: checklist:task-change
+    name: "Background task change"
+    order: 7
+    steps:
+      - "Register new task modules in TaskQueueSettings."
+      - "Preserve periodic cleanup crons and retention windows."
+      - "Add failure/retry visibility and tests."
+    owner_artifacts: [repo:architecture, repo:invariants]
+    refs: [invariant:notification-retention, invariant:expired-identity-cleanup, risk:background-task-loss]
+  - id: checklist:dependency-change
+    name: "Dependency change"
+    order: 8
+    steps:
+      - "Edit .in manifests, regenerate locks via command:compile-dep."
+      - "Run command:pytest and confirm image build."
+      - "Avoid arbitrary EXTRA_PACKAGES installs."
+    owner_artifacts: [repo:repo-inventory]
+    refs: [command:compile-dep, risk:supply-chain]
+  - id: checklist:config-change
+    name: "Configuration/environment change"
+    order: 9
+    steps:
+      - "Keep TENZU_ prefix and '__' nesting conventions."
+      - "Never commit secrets; update *_sample.env templates only."
+      - "Run command:manage-check and confirm deployment shape unchanged."
+    owner_artifacts: [repo:repo-inventory, repo:architecture]
+    refs: [issue:secrets-hygiene, risk:secrets-leakage, risk:production-readiness]
+  - id: checklist:cascade-change
+    name: "Deletion/cascade change"
+    order: 10
+    steps:
+      - "Review on_delete semantics and successor cleanup across workspace/project membership."
+      - "Add integration tests for cascade outcomes."
+      - "Confirm role RESTRICT still prevents deleting in-use roles."
+    owner_artifacts: [repo:data-model, repo:invariants]
+    refs: [hotspot:membership-cascade, invariant:unique-membership-per-scope, risk:cascade-data-loss]
+  - id: checklist:structured-artifact-change
+    name: "Structured artifact change"
+    order: 11
+    steps:
+      - "Resolve scope and select the single owner artifact."
+      - "Read-before-write the target and referenced artifacts."
+      - "Use stable IDs, upsert semantics, and evidence for every observed record."
+      - "Check reference integrity and status transitions."
+      - "Re-read and validate against common + artifact schema."
+    owner_artifacts: [repo:scopes, repo:agent-operating-guide]
+    refs: [rule:canonical-yaml-first, rule:canonical-yaml-only]

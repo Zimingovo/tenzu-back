@@ -1,0 +1,362 @@
+schema_version: "1.0"
+artifact: testing_strategy
+artifact_id: repo:testing-strategy
+scope:
+  id: scope:repo
+  kind: repo
+  source: /home/ubuntu/tenzu-back
+  docs_path: /home/user/.pi/agent/workspaces/--home-ubuntu-tenzu-back--/docs/agent/api/repo
+status: current
+evidence_mode: mixed
+last_validated: "2026-11-28T02:01:59Z"
+owners:
+  primary: null
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:repo-inventory
+    - repo:validation-baseline
+    - repo:architecture
+    - repo:data-model
+    - repo:invariants
+    - repo:dependency-rules
+    - repo:design-issues
+    - repo:risk-register
+    - repo:change-guide
+  scopes:
+    - scope:repo
+  contracts: []
+evidence:
+  - id: ev:pytest-ini
+    kind: config
+    path: src/pytest.ini
+    symbol: null
+    command: null
+    observation: "pytest addopts: -vvv --reuse-db --create-db --ignore=tests/integration --ignore=tests/unit --ds=tests.settings_test -n auto; asyncio_mode=auto."
+    confidence: high
+  - id: ev:tests-layout
+    kind: source
+    path: src/tests
+    symbol: null
+    command: null
+    observation: "113 test_*.py files: 71 default-run modules, 33 under tests/unit/taiga, 9 under tests/integration/taiga."
+    confidence: high
+  - id: ev:pytest-collect
+    kind: command
+    path: src/pytest.ini
+    symbol: null
+    command: "TENZU_SECRET_KEY=test TENZU_TOKENS__SIGNING_KEY=test TENZU_DEBUG=True python -m pytest --collect-only -q --ds=tests.settings_test"
+    observation: "1247 tests collected in 3.20s (default suites; integration/unit ignored via addopts)."
+    confidence: high
+  - id: ev:manage-check
+    kind: command
+    path: src/manage.py
+    symbol: null
+    command: "TENZU_SECRET_KEY=test TENZU_TOKENS__SIGNING_KEY=test TENZU_DEBUG=True python manage.py check --settings=configurations.dev"
+    observation: "System check identified no issues (0 silenced)."
+    confidence: high
+  - id: ev:coveragerc
+    kind: config
+    path: src/.coveragerc
+    symbol: null
+    command: null
+    observation: "Coverage omits tests/*, branch=True, show_missing=True."
+    confidence: high
+  - id: ev:gitlab-ci
+    kind: config
+    path: .gitlab-ci.yml
+    symbol: null
+    command: null
+    observation: "CI test job runs pytest with coverage and junit against postgres:17; check_migration runs makemigrations --check."
+    confidence: high
+  - id: ev:precommit
+    kind: config
+    path: .pre-commit-config.yaml
+    symbol: null
+    command: null
+    observation: "pre-commit: ruff (isort+format), whitespace/EOF, check-yaml, insert-license; mypy hook commented out."
+    confidence: high
+  - id: ev:mypy-ini
+    kind: config
+    path: .mypy.ini
+    symbol: null
+    command: null
+    observation: "Strict mypy config exists but is not wired into pre-commit or CI."
+    confidence: high
+  - id: ev:permissions
+    kind: source
+    path: src/permissions/choices.py
+    symbol: null
+    command: null
+    observation: "Permission enums and dependency relations are the source of authorization rules."
+    confidence: high
+  - id: ev:events-actions
+    kind: source
+    path: src/events/actions.py
+    symbol: null
+    command: null
+    observation: "Websocket subscribe/unsubscribe actions and permission checks are the realtime security surface."
+    confidence: high
+  - id: ev:support
+    kind: doc
+    path: SUPPORT.md
+    symbol: null
+    command: null
+    observation: "Project is not ready for production in its current state."
+    confidence: high
+  - id: ev:settings
+    kind: source
+    path: src/configurations/settings.py
+    symbol: null
+    command: null
+    observation: "Healthcheck endpoint exists in api; Sentry init; JWT/CORS config."
+    confidence: high
+  - id: ev:requirements
+    kind: config
+    path: buildrun/docker/tenzu/requirements/commons.in
+    symbol: null
+    command: null
+    observation: "Deps include pytest plugins (devel) and sentry-sdk; no load-testing tool observed."
+    confidence: high
+unknowns:
+  - "No load/performance test harness or SLAs are defined."
+  - "No security scanning (SAST/DAST) or secret-scanning configuration is present."
+  - "No coverage percentage threshold is enforced locally; CI only parses the coverage total."
+test_structure:
+  - id: test-layer:app-suites
+    name: "Default app-level suites"
+    path: src/tests
+    scope: "Per-app api/repositories/services/validators/permissions tests (default pytest run)."
+    count: 71
+    notes: "Run by CI test job; collected 1247 tests."
+    evidence: [ev:tests-layout, ev:pytest-collect]
+  - id: test-layer:unit-taiga
+    name: "Unit tests (taiga-derived)"
+    path: src/tests/unit/taiga
+    scope: "Base utilities, events, emails, integrations, storage, logging, serialization."
+    count: 33
+    notes: "Ignored by default pytest addopts."
+    evidence: [ev:tests-layout, ev:pytest-ini]
+  - id: test-layer:integration-taiga
+    name: "Integration tests (taiga-derived)"
+    path: src/tests/integration/taiga
+    scope: "DB sequences, OCC repositories, storage, events pub/sub, GitHub/GitLab/Google auth APIs."
+    count: 9
+    notes: "Ignored by default pytest addopts; require external/DB services."
+    evidence: [ev:tests-layout, ev:pytest-ini]
+  - id: test-layer:lint
+    name: "Lint and formatting"
+    path: .pre-commit-config.yaml
+    scope: "ruff isort/format, whitespace/EOF, YAML, license headers; mypy config present but not gated."
+    count: null
+    notes: "mypy hook commented out."
+    evidence: [ev:precommit, ev:mypy-ini]
+  - id: test-layer:ci
+    name: "CI gates"
+    path: .gitlab-ci.yml
+    scope: "pytest + coverage + junit; makemigrations --check."
+    count: null
+    notes: "Postgres:17 service provides the test database."
+    evidence: [ev:gitlab-ci]
+quality_attribute_coverage:
+  - attribute: security
+    coverage: partial
+    notes: "Permission/validator/api tests exist per app; OAuth integration tests exist but are ignored by default. No SAST/DAST or secret scanning."
+    evidence: [ev:permissions, ev:events-actions, ev:pytest-ini]
+    related_refs: [risk:authorization-bypass, risk:oauth-account-takeover, risk:secrets-leakage]
+  - attribute: data-integrity
+    coverage: partial
+    notes: "Repository/service tests cover constraints; OCC and sequence tests live in ignored integration/unit suites."
+    evidence: [ev:tests-layout, ev:pytest-ini]
+    related_refs: [invariant:optimistic-concurrency, invariant:project-scoped-story-ref, risk:concurrency-corruption]
+  - attribute: availability-realtime
+    coverage: partial
+    notes: "Events/pubsub tests are in ignored unit/integration suites; no end-to-end websocket test in the default run."
+    evidence: [ev:tests-layout]
+    related_refs: [flow:websocket-events, risk:realtime-event-loss]
+  - attribute: performance
+    coverage: missing
+    notes: "No load/performance tests or benchmarks exist; only pagination and ORJSON are structural mitigations."
+    evidence: [ev:requirements]
+    related_refs: [risk:performance-degradation]
+  - attribute: observability
+    coverage: partial
+    notes: "Correlation-id middleware tests exist in ignored unit suite; no metrics/alerting tests."
+    evidence: [ev:tests-layout, ev:settings]
+    related_refs: [risk:observability-gap]
+  - attribute: maintainability
+    coverage: partial
+    notes: "ruff/pre-commit enforced; strict mypy config exists but is not gated."
+    evidence: [ev:precommit, ev:mypy-ini]
+    related_refs: [issue:mypy-not-gated]
+coverage_gaps:
+  - id: gap:ignored-suites
+    description: "tests/integration and tests/unit are excluded by default addopts, so 42 modules (unit+integration) never run in the default CI test job."
+    evidence: [ev:pytest-ini, ev:tests-layout]
+    related_refs: [issue:integration-unit-ignored]
+  - id: gap:mypy
+    description: "Strict mypy configuration is not enforced by pre-commit or CI."
+    evidence: [ev:mypy-ini, ev:precommit]
+    related_refs: [issue:mypy-not-gated]
+  - id: gap:performance
+    description: "No load, latency, or concurrency-under-load tests exist."
+    evidence: [ev:requirements]
+    related_refs: [risk:performance-degradation]
+  - id: gap:security-scan
+    description: "No SAST/DAST, dependency vulnerability scanning, or secret scanning is configured."
+    evidence: [ev:gitlab-ci, ev:precommit]
+    related_refs: [risk:supply-chain, risk:secrets-leakage]
+  - id: gap:websocket-e2e
+    description: "No default-suite end-to-end websocket test covers signin/subscribe/lost-permissions flows."
+    evidence: [ev:tests-layout, ev:events-actions]
+    related_refs: [risk:realtime-event-loss, risk:authorization-bypass]
+  - id: gap:coverage-threshold
+    description: "CI parses coverage but no minimum percentage is enforced."
+    evidence: [ev:coveragerc, ev:gitlab-ci]
+    related_refs: [risk:test-suite-gap]
+risk_to_test_priorities:
+  - id: priority:permission-matrix
+    risk_ref: risk:authorization-bypass
+    priority: high
+    test_action: "Build a permission matrix test for every API route and websocket subscribe/unsubscribe action, including dependency validation and lost-permissions."
+    related_refs: [invariant:permission-gated-realtime, invariant:role-permission-dependencies]
+    plan_ref: testplan:permission-matrix
+  - id: priority:tenancy-isolation
+    risk_ref: risk:tenancy-isolation
+    priority: high
+    test_action: "Add cross-workspace/cross-project access tests proving a member of one scope cannot read/mutate another."
+    related_refs: [issue:tenancy-model, invariant:unique-membership-per-scope]
+    plan_ref: testplan:tenancy-isolation
+  - id: priority:token-rotation
+    risk_ref: risk:token-theft-replay
+    priority: high
+    test_action: "Test refresh rotation, blacklist-after-rotation, expired-token flush, and websocket token validation."
+    related_refs: [invariant:jwt-rotation-blacklist, invariant:expired-identity-cleanup]
+    plan_ref: testplan:jwt-rotation-blacklist
+  - id: priority:upload-guardrails
+    risk_ref: risk:file-upload-abuse
+    priority: medium
+    test_action: "Boundary tests for MAX_UPLOAD_FILE_SIZE, content-type validation, and soft-delete purge."
+    related_refs: [invariant:upload-size-limit, invariant:soft-delete-then-purge]
+    plan_ref: testplan:upload-limits
+  - id: priority:oauth-linking
+    risk_ref: risk:oauth-account-takeover
+    priority: medium
+    test_action: "Re-enable integration OAuth tests and add account-linking conflict/email-verification cases."
+    related_refs: [flow:oauth-login, invariant:unique-user-identity]
+    plan_ref: testplan:oauth-integration
+  - id: priority:websocket-delivery
+    risk_ref: risk:realtime-event-loss
+    priority: medium
+    test_action: "Add websocket e2e tests for publish/subscribe and Redis-failure degradation behavior."
+    related_refs: [flow:websocket-events, invariant:permission-gated-realtime]
+    plan_ref: testplan:websocket-realtime
+  - id: priority:task-execution
+    risk_ref: risk:background-task-loss
+    priority: medium
+    test_action: "Test task registration, email/notification task execution, and periodic cleanup crons."
+    related_refs: [flow:background-tasks, invariant:notification-retention, invariant:expired-identity-cleanup]
+    plan_ref: testplan:task-retries
+  - id: priority:cascade-deletion
+    risk_ref: risk:cascade-data-loss
+    priority: medium
+    test_action: "Integration tests for workspace/project membership deletion cascades and successor cleanup."
+    related_refs: [hotspot:membership-cascade, invariant:unique-membership-per-scope]
+    plan_ref: testplan:cascade-deletion
+  - id: priority:concurrency
+    risk_ref: risk:concurrency-corruption
+    priority: medium
+    test_action: "Concurrent reorder/ref-allocation and OCC stale-write rejection tests."
+    related_refs: [invariant:optimistic-concurrency, invariant:ordered-collections, invariant:project-scoped-story-ref]
+    plan_ref: testplan:concurrency-reorder
+  - id: priority:operability-smoke
+    risk_ref: risk:production-readiness
+    priority: high
+    test_action: "Smoke-test manage.py check, migrations check, healthcheck, collectstatic, and i18n compile as deploy gates."
+    related_refs: [invariant:non-root-production, issue:availability-slo]
+    plan_ref: testplan:operability-smoke
+known_blockers:
+  - id: blocker:test-db
+    description: "Full pytest run requires PostgreSQL (--create-db --reuse-db); CI provides postgres:17, local runs need Docker or a local database."
+    evidence: [ev:gitlab-ci, ev:pytest-ini]
+  - id: blocker:ignored-suites
+    description: "tests/integration and tests/unit are excluded by default addopts."
+    evidence: [ev:pytest-ini]
+  - id: blocker:mypy-not-gated
+    description: "mypy strict config is not wired into pre-commit or CI."
+    evidence: [ev:mypy-ini, ev:precommit]
+  - id: blocker:no-load-harness
+    description: "No load-testing tool or environment is configured."
+    evidence: [ev:requirements]
+operability_checks:
+  - id: op-check:system-check
+    name: "Django system check"
+    command: "python manage.py check --settings=configurations.dev"
+    expected: "0 issues"
+    evidence: [ev:manage-check]
+  - id: op-check:migrations
+    name: "Migration completeness"
+    command: "python manage.py makemigrations --check"
+    expected: "No missing migrations"
+    evidence: [ev:gitlab-ci]
+  - id: op-check:healthcheck
+    name: "API healthcheck"
+    command: "GET /api/v1/healthcheck"
+    expected: "HTTP 200"
+    evidence: [ev:settings]
+  - id: op-check:static-i18n
+    name: "Static and i18n build"
+    command: "collectstatic --noinput and python ./__main__.py i18n compile-catalog"
+    expected: "Build succeeds with no missing catalogs"
+    evidence: [ev:settings]
+  - id: op-check:worker
+    name: "Worker startup"
+    command: "python manage.py procrastinate worker"
+    expected: "Worker connects and drains queue"
+    evidence: [ev:requirements]
+  - id: op-check:redis-events
+    name: "Redis events connectivity"
+    command: "publish an event to a channel and observe group_send"
+    expected: "Event delivered; Redis errors captured to Sentry"
+    evidence: [ev:events-actions]
+test_plans:
+  - id: testplan:permission-matrix
+    objective: "Every API route and websocket action is covered by a permission matrix including role dependencies."
+    layer: integration
+    related_refs: [risk:authorization-bypass, invariant:role-permission-dependencies, invariant:permission-gated-realtime]
+  - id: testplan:tenancy-isolation
+    objective: "Cross-workspace/cross-project access is denied across all resource endpoints."
+    layer: integration
+    related_refs: [risk:tenancy-isolation, issue:tenancy-model]
+  - id: testplan:jwt-rotation-blacklist
+    objective: "Refresh rotation blacklists the previous token and expired tokens are flushed."
+    layer: unit
+    related_refs: [risk:token-theft-replay, invariant:jwt-rotation-blacklist]
+  - id: testplan:upload-limits
+    objective: "Upload size and content-type boundaries are enforced and soft-deleted objects purge."
+    layer: unit
+    related_refs: [risk:file-upload-abuse, invariant:upload-size-limit, invariant:soft-delete-then-purge]
+  - id: testplan:oauth-integration
+    objective: "Provider OAuth code exchange, account linking, and email verification are covered."
+    layer: integration
+    related_refs: [risk:oauth-account-takeover, flow:oauth-login]
+  - id: testplan:websocket-realtime
+    objective: "Signin/subscribe/unsubscribe and lost-permissions flows work end-to-end over websocket."
+    layer: integration
+    related_refs: [risk:realtime-event-loss, flow:websocket-events]
+  - id: testplan:cascade-deletion
+    objective: "Membership/invitation deletion cascades and successor cleanup behave correctly."
+    layer: integration
+    related_refs: [risk:cascade-data-loss, hotspot:membership-cascade]
+  - id: testplan:concurrency-reorder
+    objective: "Concurrent reorder, reference allocation, and stale OCC writes are rejected safely."
+    layer: integration
+    related_refs: [risk:concurrency-corruption, invariant:optimistic-concurrency, invariant:ordered-collections]
+  - id: testplan:task-retries
+    objective: "Background tasks execute and periodic cleanup crons are registered and run."
+    layer: unit
+    related_refs: [risk:background-task-loss, flow:background-tasks]
+  - id: testplan:operability-smoke
+    objective: "Deploy gates pass: system check, migrations check, healthcheck, collectstatic, i18n compile."
+    layer: null
+    related_refs: [risk:production-readiness, invariant:non-root-production]

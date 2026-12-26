@@ -1,0 +1,108 @@
+schema_version: "1.0"
+artifact: design_issues
+artifact_id: scope:src/users/serializers/design-issues
+scope:
+  id: scope:src/users/serializers
+  kind: path
+  source: /home/ubuntu/tenzu-back/src/users/serializers
+  docs_path: /home/user/.pi/agent/workspaces/--home-ubuntu-tenzu-back--/docs/agent/api/scopes/by-path/src/users/serializers
+status: current
+evidence_mode: mixed
+last_validated: "2026-12-09T01:42:35Z"
+owners:
+  primary: null
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:scopes
+    - repo:dependency-rules
+    - repo:design-issues
+    - repo:invariants
+  scopes:
+    - scope:repo
+    - scope:src/users/serializers
+  contracts:
+    - contract:user-nested-serializer
+evidence:
+  - id: ev:user-nested-imports
+    kind: command
+    path: null
+    symbol: null
+    command: "grep -rln 'from users.serializers.nested import UserNestedSerializer' src --include='*.py'"
+    observation: "13 modules import UserNestedSerializer (12 external consumers + 1 owner-internal subclassing site), confirming cross-domain shared-serializer status."
+    confidence: high
+  - id: ev:no-committed-field-test
+    kind: command
+    path: null
+    symbol: null
+    command: "grep -rln 'UserNestedSerializer\\|users.serializers' src/tests --include='*.py'"
+    observation: "Before 8070d3a no committed test asserted the field set; the characterization suite committed there now freezes C1/C2/C3 and the forbidden-field denylist."
+    confidence: high
+  - id: ev:contract-test
+    kind: source
+    path: src/tests/contracts/test_user_serialization_contract.py
+    symbol: null
+    command: null
+    observation: "Untracked characterization test asserts C1 nested field set, C2/C3 subclass field sets, forbidden-field denylist, alias/encoding, and snapshot parity."
+    confidence: high
+  - id: ev:git-status-contract
+    kind: command
+    path: null
+    symbol: null
+    command: git status --short
+    observation: "src/tests/contracts/ is committed in 8070d3a (9 contract tests + 7 HTTP payload baseline tests)."
+    confidence: high
+unknowns:
+  - "The task statement's '8 import sites' is lower than the observed 13; the contract uses the observed count."
+  - "Whether the 12 external consumers are the intended stable embedding surface or whether some should migrate to a leaner identity type is not yet decided."
+issues:
+  - id: issue:user-nested-contract-uncovered
+    name: "UserNestedSerializer field set not covered by committed tests"
+    kind: quality_gap
+    severity: medium
+    status: current
+    description: "UserNestedSerializer is a cross-domain nested serializer imported by 13 modules, but no committed test asserts its field set, aliases, id encoding, or forbidden-field denylist. Any field add/remove/rename silently changes nested responses in 12 external modules."
+    evidence: [ev:user-nested-imports, ev:no-committed-field-test, ev:contract-test, ev:git-status-contract]
+    related_refs:
+      - hotspot:users-domain-hub
+      - issue:layering-contract
+      - contract:user-nested-serializer
+      - invariant:user-nested-no-forbidden-fields
+      - testplan:user-serialization-contract
+    recommendation: "Commit the characterization test module, register the contract in contracts.yaml, and enforce the forbidden-field invariant. Treat any field-set change as a contract change requiring test and artifact updates."
+    confidence: high
+    behavior_to_preserve:
+      - "Field set exactly {id, username, full_name, color, email} on UserNestedSerializer."
+      - "UserSerializer adds lang; UserSearchSerializer adds user_is_member and user_has_pending_invitation; both inherit the nested field set unchanged."
+      - "Response keys are camelCase (fullName) via BaseSchema.alias_generator=to_camel; id is a base64 UUID round-trippable by decode_b64str_to_uuid."
+      - "from_attributes=True means model instances validate directly; color serializes as an int."
+    quality_expectations:
+      - "Security/privacy: no forbidden user attribute may leak through any user response (see invariant:user-nested-no-forbidden-fields)."
+      - "Correctness: nested payload shape stays stable across the 12 external consumers; drift is a breaking change."
+      - "Maintainability: a field change fails the characterization test immediately rather than surfacing later in a consumer snapshot."
+    characterization_test_refs:
+      - testplan:user-serialization-contract
+    validation_refs:
+      - command:pytest-contract
+    staged_plan:
+      - id: stage:1-freeze-contract
+        order: 1
+        action: "Freeze the field set and forbidden-field denylist as contract:user-nested-serializer and invariant:user-nested-no-forbidden-fields (this design, docs-only)."
+        validation_ref: null
+        notes: "No code change; establishes the executable contract reference."
+      - id: stage:2-commit-characterization-tests
+        order: 2
+        action: "Commit src/tests/contracts/test_user_serialization_contract.py and its snapshots so the field-set, denylist, alias/encoding, and snapshot assertions run in CI."
+        validation_ref: command:pytest-contract
+        notes: "Done in 8070d3a: the characterization tests were reviewed and committed before the refactor, and the HTTP payload baseline was added in the same commit."
+      - id: stage:3-wire-to-ci
+        order: 3
+        action: "Confirm tests/contracts is collected by the default pytest run (not under the ignored tests/unit or tests/integration paths) and appears in the CI coverage report."
+        validation_ref: command:pytest-contract
+        notes: "tests/contracts is a top-level suite and is not ignored by pytest.ini addopts."
+      - id: stage:4-add-guard-optional
+        order: 4
+        action: "Optional hardening: add an architecture test that fails when UserNestedSerializer.model_fields differs from the contract, to catch drift before snapshot review."
+        validation_ref: null
+        notes: "Deferred; characterization tests already provide the primary signal."
+    rollback: "This is a docs-and-tests-only convergence; production code is not modified. If a characterization test exposes an unexpected field set or snapshot mismatch, revert the test/contract artifacts (git checkout the untracked test file and delete/revert the scoped YAML) and re-baseline against the intended contract. Snapshot regeneration uses UPDATE_SNAPSHOTS=1 pytest tests/contracts -q --ds=tests.settings_test. If the contract itself is wrong, update contracts.yaml and the test together before re-running."

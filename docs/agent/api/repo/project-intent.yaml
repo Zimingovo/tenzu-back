@@ -1,0 +1,298 @@
+schema_version: "1.0"
+artifact: project_intent
+artifact_id: repo:project-intent
+scope:
+  id: scope:repo
+  kind: repo
+  source: /home/ubuntu/tenzu-back
+  docs_path: /home/user/.pi/agent/workspaces/--home-ubuntu-tenzu-back--/docs/agent/api/repo
+status: partial
+evidence_mode: mixed
+last_validated: "2026-11-28T01:16:12Z"
+owners:
+  primary: null
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:scopes
+    - repo:repo-inventory
+  scopes:
+    - scope:repo
+  contracts: []
+evidence:
+  - id: ev:readme
+    kind: doc
+    path: README.md
+    symbol: null
+    command: null
+    observation: "README: Tenzu is an open-source companion tool to launch digital projects; mission to help all actors in a project team (Techs, Product, Designers, Leaders) share knowledge and learnings to make informed decisions; features project spaces organized by workspaces and kanban with custom statuses; frontend in separate tenzu-front repo."
+    confidence: high
+  - id: ev:support
+    kind: doc
+    path: SUPPORT.md
+    symbol: null
+    command: null
+    observation: "SUPPORT.md: program should not be used in production in its current state; still a work in progress."
+    confidence: high
+  - id: ev:security
+    kind: doc
+    path: SECURITY.md
+    symbol: null
+    command: null
+    observation: "SECURITY.md: only versions >= 1.0 supported; security reporting via GitHub advisories or ask@tenzu.net."
+    confidence: high
+  - id: ev:contributing
+    kind: doc
+    path: CONTRIBUTING.md
+    symbol: null
+    command: null
+    observation: "CONTRIBUTING.md: Tenzu is not yet ready to receive source code contributions."
+    confidence: high
+  - id: ev:license
+    kind: doc
+    path: LICENSE.md
+    symbol: null
+    command: null
+    observation: "LICENSE.md: GNU Affero General Public License v3 (AGPL-3.0)."
+    confidence: high
+  - id: ev:changelog
+    kind: doc
+    path: CHANGELOG.md
+    symbol: null
+    command: null
+    observation: "CHANGELOG records realtime workspace/project/membership/invitation/role events, S3 storage, file size limits, French language support, ToS/privacy acceptance split, standardized REST response nesting, and a 'temporary fix of performance' note."
+    confidence: high
+  - id: ev:settings
+    kind: source
+    path: src/configurations/settings.py
+    symbol: null
+    command: null
+    observation: "JWT rotation+blacklist, argon2 password hashers, ASGI websocket events, AUTH_USER_MODEL=users.User, CORS allowlist, Sentry init, postgres backend."
+    confidence: high
+  - id: ev:conf
+    kind: source
+    path: src/configurations/conf/__init__.py
+    symbol: null
+    command: null
+    observation: "Env-driven limits: MAX_UPLOAD_FILE_SIZE 100MB, DEFAULT_PAGE_SIZE 10 / MAX_PAGE_SIZE 100, GENERAL_INVITATION_LIFETIME 4 days, INVITATION_RESEND_LIMIT 100 / TIME 10 min, MAX_NUM_WORKFLOWS 8, DEFAULT_PROJECT_TEMPLATE kanban, OAuth settings, USER_EMAIL_ALLOWED_DOMAINS."
+    confidence: high
+  - id: ev:api
+    kind: source
+    path: src/configurations/api.py
+    symbol: null
+    command: null
+    observation: "Django Ninja API v1 with ORJSON, AsyncJWTAuth, Swagger; routers for projects/memberships/invitations/system/stories/assignments/comments/attachments/users/notifications/workspaces/workflows/auth + GitHub/GitLab/Google integrations + healthcheck."
+    confidence: high
+  - id: ev:asgi
+    kind: source
+    path: src/configurations/asgi.py
+    symbol: null
+    command: null
+    observation: "ASGI websocket routing for realtime events via channels."
+    confidence: high
+  - id: ev:models
+    kind: source
+    path: src/projects/projects/models.py
+    symbol: null
+    command: null
+    observation: "Domain: Workspace -> Project -> Workflow/WorkflowStatus -> Story; members/roles via through tables; versioning, ordering, project references."
+    confidence: high
+  - id: ev:permissions
+    kind: source
+    path: src/permissions/choices.py
+    symbol: null
+    command: null
+    observation: "Granular workspace/project permissions with dependencies; roles store permissions as ArrayField."
+    confidence: high
+  - id: ev:docker-compose
+    kind: config
+    path: buildrun/docker/docker-compose/dev-env/docker-compose.yml
+    symbol: null
+    command: null
+    observation: "Services: tenzu-back, tenzu-worker, postgres:17, redis:7.2, caddy, minio."
+    confidence: high
+  - id: ev:dockerfile
+    kind: config
+    path: buildrun/docker/tenzu/Dockerfile
+    symbol: null
+    command: null
+    observation: "python:3.12-slim base; production image runs as non-root default-user."
+    confidence: high
+  - id: ev:requirements
+    kind: config
+    path: buildrun/docker/tenzu/requirements/commons.in
+    symbol: null
+    command: null
+    observation: "Deps include Django[argon2], django-ninja, channels, procrastinate, redis, django-storages[s3], sentry-sdk, uvicorn/gunicorn/granian, PyJWT/cryptography."
+    confidence: high
+  - id: ev:gitlab-ci
+    kind: config
+    path: .gitlab-ci.yml
+    symbol: null
+    command: null
+    observation: "CI test job runs pytest with coverage/junit; check_migration job runs 'python manage.py makemigrations --check'."
+    confidence: high
+  - id: ev:pytest-ini
+    kind: config
+    path: src/pytest.ini
+    symbol: null
+    command: null
+    observation: "pytest addopts ignore tests/integration and tests/unit; default run excludes those suites."
+    confidence: high
+  - id: ev:gitlog
+    kind: command
+    path: null
+    symbol: null
+    command: git log --oneline -20
+    observation: "Current branch production; latest release 1.0.0 (2025-09-30); remote github.com/BIRU-Scop/tenzu-back.git."
+    confidence: high
+  - id: ev:git-status
+    kind: command
+    path: null
+    symbol: null
+    command: git status --short
+    observation: "Untracked WIP: conf/auth.py (LDAP/account settings, not wired), zh_Hans locale, local .env files."
+    confidence: high
+  - id: ev:tests-layout
+    kind: source
+    path: src/tests
+    symbol: null
+    command: null
+    observation: "Test paths include tests/unit/taiga and tests/integration/taiga, indicating a Taiga-derived lineage."
+    confidence: medium
+unknowns:
+  - "No explicit product metrics, SLOs, or analytics instrumentation found in the repository."
+  - "Exact tenancy/isolation model (single instance vs multi-tenant) is not documented."
+  - "Roadmap scope beyond Kanban (e.g. other board views) is not present in code; only website roadmap is referenced."
+  - "Whether the 'taiga' test package names imply a fork/rename or only inherited test fixtures is not confirmed from code comments."
+intent:
+  product_goal: "Provide the backend for Tenzu, an open-source companion tool that helps cross-functional project teams (techs, product, designers, leaders) share knowledge and learnings to make informed decisions while launching digital projects."
+  target_users:
+    - "Developers / technical team members"
+    - "Product managers"
+    - "Designers"
+    - "Team leaders / managers"
+    - "Self-hosting instance administrators (server management via Tenzu Manager CLI)"
+  primary_journeys:
+    - "Sign up, verify email, accept terms/privacy, and sign in with email/username/password or GitHub/GitLab/Google OAuth."
+    - "Create and manage workspaces, and invite/manage workspace members with roles."
+    - "Create projects inside workspaces, apply a project template, and manage project members, roles, and invitations."
+    - "Configure kanban workflows and statuses, then create, edit, reorder, assign, comment on, and attach files to stories."
+    - "Receive realtime notifications over websocket for workspace/project/membership/invitation/role changes."
+    - "Manage server concerns (email templates, i18n catalogs) via the Tenzu Manager CLI."
+  must_have_features:
+    - "Workspaces containing multiple project spaces"
+    - "Projects with templates, members, roles, and invitations"
+    - "Kanban workflows with custom statuses"
+    - "Stories with project-scoped references, ordering, versioning, assignments, comments, and attachments"
+    - "Role-based permissions at workspace and project level"
+    - "JWT authentication with access/refresh rotation and token blacklist"
+    - "OAuth social login integrations (GitHub, GitLab, Google)"
+    - "Realtime events over websocket (channels + Redis pub/sub)"
+    - "User notifications and transactional emails"
+    - "S3-compatible file/attachment storage with configurable size limits"
+    - "Internationalization (en_US, es_ES, fr_FR; zh_Hans in progress)"
+  non_goals:
+    - "Production readiness in the current state (explicitly a work in progress)"
+    - "Accepting external source-code contributions at this time"
+    - "Providing the frontend (separate tenzu-front repository)"
+    - "Built-in mediafiles module (removed in favor of storage-backed attachments)"
+  constraints:
+    - "Licensed under AGPL-3.0; every source file carries a license header enforced by pre-commit."
+    - "Python 3.12, Django, Django Ninja, Channels, and Pydantic stack."
+    - "PostgreSQL 17 as primary datastore; Redis for pub/sub and task queue; S3-compatible object storage."
+    - "Environment-driven configuration via pydantic-settings with TENZU_ prefix and '__' nested delimiter."
+    - "ASGI server with both HTTP and websocket event handling."
+    - "Per-workspace and per-project access control enforced through membership roles and permission enums."
+  assumptions:
+    - id: assumption:self-hosted
+      summary: "Tenzu is intended for self-hosted or operator-managed deployments, with the operator supplying Postgres, Redis, S3, SMTP, and TLS."
+      confidence: medium
+      evidence: [ev:docker-compose, ev:requirements, ev:readme]
+    - id: assumption:taiga-lineage
+      summary: "The domain model and test package names (taiga) suggest derivation from the Taiga project-management tool, though no explicit fork statement was found."
+      confidence: low
+      evidence: [ev:tests-layout]
+    - id: assumption:extension-mechanism
+      summary: "The EXTRA_DEPS pydantic setting is an intended extension point for optional integrations (the untracked conf/auth.py LDAP settings suggest one such integration)."
+      confidence: medium
+      evidence: [ev:conf, ev:git-status]
+  open_questions:
+    - "What is the exact tenancy and data-isolation model (single server vs multi-tenant)?"
+    - "What is the roadmap beyond Kanban, and which features are planned next?"
+    - "Is the LDAP/social-account work in conf/auth.py intended to become a first-class integration?"
+    - "Will tests/integration and tests/unit suites be re-enabled and maintained in CI?"
+    - "When will a generic (non-biru.ovh) local installation guide be published?"
+  quality_attributes:
+    - name: security
+      priority: high
+      scenario: "A member without a required permission attempts an action on a workspace/project/story and is rejected by permission checks."
+      target: "Role-based permissions enforced on every API and websocket action."
+      tradeoff_notes: "Granular permission dependencies add complexity to role editing and validation."
+    - name: data-integrity
+      priority: high
+      scenario: "Concurrent updates to ordered stories or memberships must not corrupt ordering or produce duplicate references."
+      target: "Optimistic concurrency control (base/occ), unique constraints, and per-project reference sequences preserve consistency."
+      tradeoff_notes: null
+    - name: availability-realtime
+      priority: medium
+      scenario: "A membership/role/invitation/workspace/project change is pushed to subscribed users over websocket without a page refresh."
+      target: "Realtime event delivery via channels and Redis pub/sub."
+      tradeoff_notes: "Requires Redis availability; memory pub/sub fallback exists for tests/dev."
+    - name: performance
+      priority: medium
+      scenario: "Listing stories in a kanban project returns quickly under load."
+      target: "Pagination (default 10, max 100) and ORJSON parser/renderer; unresolved performance work noted in changelog."
+      tradeoff_notes: "Changelog mentions a 'temporary fix of performance', implying known perf debt."
+    - name: testability
+      priority: medium
+      scenario: "Changes are validated by the default pytest suite with DB reuse, coverage, and junit reporting."
+      target: "1247 default-suite tests collected; coverage gate configured in CI."
+      tradeoff_notes: "tests/integration and tests/unit are ignored by default addopts."
+    - name: observability
+      priority: medium
+      scenario: "Operators can trace errors and correlate requests in a deployed instance."
+      target: "Sentry SDK (opt-in via SENTRY_DSN), JSON logging, and correlation-id middleware."
+      tradeoff_notes: null
+    - name: maintainability
+      priority: medium
+      scenario: "Code stays consistently formatted, import-sorted, and license-compliant."
+      target: "ruff lint/format and license-header pre-commit hooks; strict mypy config exists."
+      tradeoff_notes: "mypy gate is not currently enforced."
+  operating_constraints:
+    - "Runtime depends on PostgreSQL 17, Redis, S3-compatible storage, an SMTP server, and a TLS-terminating reverse proxy."
+    - "JWT access token lifetime defaults to 5 minutes and refresh token to 4 hours (configurable)."
+    - "Maximum upload file size defaults to 100 MB (tests use 1 KB); can be disabled via settings."
+    - "General invitation lifetime is 4 days; invitation resend is limited to 100 per 10 minutes."
+    - "A project may have at most 8 workflows by default."
+    - "Production container runs as a non-root user; static/media files are served from /public mounts."
+  success_metrics:
+    - unknown: true
+      summary: "No explicit success metrics, SLOs, or analytics were found in the repository. Candidate proxy metrics (test coverage %, API health) are available via CI but not defined as goals."
+      confidence: low
+      evidence: [ev:readme, ev:gitlab-ci]
+  risk_areas:
+    - id: risk-area:authorization
+      summary: "Authorization correctness across a granular role/permission model, OAuth flows, and websocket actions is high-risk if permission checks or dependency validations are incomplete."
+      confidence: medium
+      evidence: [ev:permissions, ev:api]
+    - id: risk-area:production-readiness
+      summary: "The project explicitly states it is not ready for production, with only >=1.0 supported and no source contributions accepted yet."
+      confidence: high
+      evidence: [ev:support, ev:security, ev:contributing]
+    - id: risk-area:performance
+      summary: "Story listing/kanban performance is a known concern; a changelog entry records a 'temporary fix of performance'."
+      confidence: medium
+      evidence: [ev:changelog]
+    - id: risk-area:realtime-events
+      summary: "Async websocket event delivery and pub/sub correctness introduce concurrency and consistency risk across workspace/project membership changes."
+      confidence: medium
+      evidence: [ev:asgi, ev:changelog]
+    - id: risk-area:test-coverage-gaps
+      summary: "integration and unit suites are excluded from the default pytest run, leaving parts of the Taiga-derived code untested in CI."
+      confidence: medium
+      evidence: [ev:pytest-ini, ev:tests-layout]
+    - id: risk-area:secrets-and-config
+      summary: "Local .env files and untracked WIP settings (LDAP) create configuration and secret-hygiene risk."
+      confidence: medium
+      evidence: [ev:git-status]

@@ -1,0 +1,100 @@
+schema_version: "1.0"
+artifact: scopes
+artifact_id: repo:scopes
+scope:
+  id: scope:repo
+  kind: repo
+  source: /home/ubuntu/tenzu-back
+  docs_path: /home/user/.pi/agent/workspaces/--home-ubuntu-tenzu-back--/docs/agent/api/repo
+status: current
+evidence_mode: observed
+last_validated: "2026-12-09T01:42:35Z"
+owners:
+  primary: null
+  source_of_truth: true
+depends_on:
+  artifacts: []
+  scopes: []
+  contracts: []
+evidence:
+  - id: ev:gitlog
+    kind: command
+    path: null
+    symbol: null
+    command: git log --oneline -20
+    observation: "Workspace root resolves to /home/ubuntu/tenzu-back; current branch production; latest release chore(release): 1.0.0."
+    confidence: high
+  - id: ev:git-status
+    kind: command
+    path: null
+    symbol: null
+    command: git status --short
+    observation: "Working tree contains untracked files: src/.env, src/dev.env, src/configurations/conf/auth.py, src/locale/zh_Hans/."
+    confidence: high
+  - id: ev:readme
+    kind: doc
+    path: README.md
+    symbol: null
+    command: null
+    observation: "README describes Tenzu as an open-source companion tool to launch digital projects, with workspaces and kanban features."
+    confidence: high
+  - id: ev:user-nested-def
+    kind: source
+    path: src/users/serializers/nested.py
+    symbol: UserNestedSerializer
+    command: null
+    observation: "UserNestedSerializer field set is id (UUIDB64), username (str), full_name (str), color (int), email (EmailStr); inherits BaseSchema."
+    confidence: high
+  - id: ev:user-nested-imports
+    kind: command
+    path: null
+    symbol: null
+    command: "grep -rln 'from users.serializers.nested import UserNestedSerializer' src --include='*.py'"
+    observation: "14 import sites: 12 external production consumers across stories/projects/notifications/comments/memberships/workspaces, 1 owner-internal users/serializers/__init__.py subclassing site, and the contract test itself."
+    confidence: high
+unknowns:
+  - "The task statement claims 8 import sites, but grep observes 14; the 8 is treated as a stale or domain-level count."
+scopes:
+  - id: scope:repo
+    kind: repo
+    name: tenzu-back (whole repository)
+    path: "."
+    source: /home/ubuntu/tenzu-back
+    docs_path: /home/user/.pi/agent/workspaces/--home-ubuntu-tenzu-back--/docs/agent/api/repo
+    status: current
+    focus: "."
+    notes: "Repo-level scope for whole-repository reconstruction; Pass 1 focus is the repository root."
+  - id: scope:src/users/serializers
+    kind: path
+    name: "User serialization layer"
+    path: src/users/serializers
+    source: /home/ubuntu/tenzu-back/src/users/serializers
+    docs_path: /home/user/.pi/agent/workspaces/--home-ubuntu-tenzu-back--/docs/agent/api/scopes/by-path/src/users/serializers
+    status: current
+    focus: src/users/serializers
+    notes: "Owns UserNestedSerializer, the cross-domain nested user embedding type; contract convergence focus for its frozen field set and forbidden-field invariant."
+routing_rules:
+  - id: routing:repo-root
+    focus: "."
+    focus_kind: repo
+    scope_ref: scope:repo
+    docs_path: /home/user/.pi/agent/workspaces/--home-ubuntu-tenzu-back--/docs/agent/api/repo
+    note: "Empty or '.' focus routes to repo-level artifacts under repo/."
+  - id: routing:path-scope
+    focus: src/<path>
+    focus_kind: path
+    scope_ref: null
+    docs_path: /home/user/.pi/agent/workspaces/--home-ubuntu-tenzu-back--/docs/agent/api/scopes/by-path
+    note: "Path-like focus (e.g. src/projects) routes to scopes/by-path/<repo-relative-path>/ once a focused scope is created."
+  - id: routing:users-serializers
+    focus: src/users/serializers
+    focus_kind: path
+    scope_ref: scope:src/users/serializers
+    docs_path: /home/user/.pi/agent/workspaces/--home-ubuntu-tenzu-back--/docs/agent/api/scopes/by-path/src/users/serializers
+    note: "Serializer-layer contract scope: UserNestedSerializer field set, forbidden-field invariant, characterization tests, and rollback plan."
+  - id: routing:domain-scope
+    focus: <domain-slug>
+    focus_kind: domain
+    scope_ref: null
+    docs_path: /home/user/.pi/agent/workspaces/--home-ubuntu-tenzu-back--/docs/agent/api/scopes/by-domain
+    note: "Domain focus (e.g. auth, projects, stories) routes to scopes/by-domain/<slug>/ when domain evidence exists."

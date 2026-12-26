@@ -1,0 +1,232 @@
+schema_version: "1.0"
+artifact: validation_baseline
+artifact_id: repo:validation-baseline
+scope:
+  id: scope:repo
+  kind: repo
+  source: /home/ubuntu/tenzu-back
+  docs_path: /home/user/.pi/agent/workspaces/--home-ubuntu-tenzu-back--/docs/agent/api/repo
+status: current
+evidence_mode: observed
+last_validated: "2026-11-28T01:16:12Z"
+owners:
+  primary: null
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:repo-inventory
+  scopes:
+    - scope:repo
+  contracts: []
+evidence:
+  - id: ev:gitlab-ci
+    kind: config
+    path: .gitlab-ci.yml
+    symbol: null
+    command: null
+    observation: "CI test job runs pytest with coverage/junit; check_migration job runs 'python manage.py makemigrations --check'."
+    confidence: high
+  - id: ev:pytest-ini
+    kind: config
+    path: src/pytest.ini
+    symbol: null
+    command: null
+    observation: "pytest addopts: -vvv --reuse-db --create-db --ignore=tests/integration --ignore=tests/unit --ds=tests.settings_test -n auto."
+    confidence: high
+  - id: ev:precommit
+    kind: config
+    path: .pre-commit-config.yaml
+    symbol: null
+    command: null
+    observation: "pre-commit hooks: ruff (isort), ruff-format, whitespace/EOF fixes, check-yaml, insert-license; mypy hook commented out."
+    confidence: high
+  - id: ev:mypy-ini
+    kind: config
+    path: .mypy.ini
+    symbol: null
+    command: null
+    observation: "Strict mypy config exists but is not wired into pre-commit or CI."
+    confidence: high
+  - id: ev:taskfile
+    kind: config
+    path: buildrun/docker/docker-compose/dev-env/Taskfile.yml
+    symbol: null
+    command: null
+    observation: "task test runs pytest inside the tenzu-back container; task manage wraps manage.py; init-app runs migrate/loaddata/load_sampledata/i18n compile."
+    confidence: high
+  - id: ev:install
+    kind: doc
+    path: INSTALL.md
+    symbol: null
+    command: null
+    observation: "Dev setup is internal-only: assumes biru.ovh domain and OVH endpoint; secrets.env/caddy.env required."
+    confidence: high
+  - id: ev:manage-check
+    kind: command
+    path: src/manage.py
+    symbol: null
+    command: "TENZU_SECRET_KEY=test TENZU_TOKENS__SIGNING_KEY=test TENZU_DEBUG=True python manage.py check --settings=configurations.dev"
+    observation: "System check identified no issues (0 silenced)."
+    confidence: high
+  - id: ev:pytest-collect
+    kind: command
+    path: src/pytest.ini
+    symbol: null
+    command: "TENZU_SECRET_KEY=test TENZU_TOKENS__SIGNING_KEY=test TENZU_DEBUG=True python -m pytest --collect-only -q --ds=tests.settings_test"
+    observation: "1247 tests collected in 3.20s (default suites)."
+    confidence: high
+  - id: ev:contract-test
+    kind: source
+    path: src/tests/contracts/test_user_serialization_contract.py
+    symbol: null
+    command: null
+    observation: "Characterization suite asserts UserNestedSerializer/UserSerializer/UserSearchSerializer field sets, forbidden-field denylist, camelCase aliases, id B64 encoding, and two response snapshots. 9 tests, observed 9 passed in 10.669s on 2026-12-26T10:23:12+08:00."
+    confidence: high
+  - id: ev:http-payload-diff
+    kind: source
+    path: src/tests/contracts/test_http_payload_contract.py
+    symbol: null
+    command: null
+    observation: "HTTP-level payload baseline: 7 requests (users/me, users/me/delete-info, project detail, project memberships, workspace detail, workspace memberships, story comments) dumped as normalized response shapes; field-level diff by 证据/compare_payloads.py. Injected is_staff on UserNestedSerializer produced 4 field differences, restore produced 0."
+    confidence: high
+  - id: ev:git-status
+    kind: command
+    path: null
+    symbol: null
+    command: git status --short
+    observation: "2026-12-26 observed: working tree clean except untracked .venv314; the teacher-baseline note about src/.env, src/dev.env, src/locale/zh_Hans/ no longer holds on this machine."
+    confidence: high
+unknowns:
+  - "Full pytest execution status is not observed in this pass (requires a running PostgreSQL database)."
+  - "mypy result across the codebase is unknown; strict config exists but no gate runs it."
+commands:
+  - id: command:manage-check
+    name: manage.py check
+    command: "python manage.py check --settings=configurations.dev"
+    cwd: src
+    status: passing
+    last_run: "2026-11-28T01:16:12Z"
+    notes: "Observed passing with 0 issues under dev settings with dummy SECRET_KEY/TOKENS__SIGNING_KEY."
+    evidence: [ev:manage-check]
+  - id: command:pytest-collect-only
+    name: pytest collect-only
+    command: "pytest --collect-only -q --ds=tests.settings_test"
+    cwd: src
+    status: passing
+    last_run: "2026-11-28T01:16:12Z"
+    notes: "Observed 1247 tests collected from default (non-ignored) suites."
+    evidence: [ev:pytest-collect]
+  - id: command:pytest
+    name: pytest
+    command: "pytest . --cov --cov-report=xml:coverage-report.xml --cov-report=term --no-cov-on-fail --junitxml=pytest-report.xml --cov-config=.coveragerc"
+    cwd: src
+    status: failing
+    last_run: "2026-12-26T10:39:01+08:00"
+    notes: "Observed on PostgreSQL 17.12 (127.0.0.1:5432): 1572 collected, 21 failed, 1551 passed, 5 rerun in 320.44s. After the refactor the same suite collected 1579 (7 new HTTP baseline tests), 21 failed, 1558 passed in 286.09s, failure set identical to baseline. Failures cluster in storage/S3 (8), import_export (6), BlockNote (3), users repositories (2), feeds admin (1), emails (1)."
+    evidence: [ev:gitlab-ci, ev:pytest-ini]
+  - id: command:pytest-contract
+    name: pytest user serialization contract
+    command: "pytest tests/contracts/test_user_serialization_contract.py -q --ds=tests.settings_test -n0"
+    cwd: src
+    status: passed
+    last_run: "2026-12-26T10:23:12+08:00"
+    notes: "9 passed in 10.669s on the baseline tree. Injecting `is_staff: bool = False` into UserNestedSerializer produced 9 failed in 14.374s; after restore the whole tests/contracts directory (9 contract + 7 HTTP baseline) is 16 passed."
+    evidence: [ev:contract-test, ev:gitlab-ci]
+  - id: command:http-payload-diff
+    name: HTTP payload before/after diff
+    command: "HTTP_SNAPSHOT_DIR=证据/http-after pytest tests/contracts/test_http_payload_contract.py -q --ds=tests.settings_test -n0 && python3 证据/compare_payloads.py 证据/http-before 证据/http-after"
+    cwd: src
+    status: passed
+    last_run: "2026-12-26T10:38:00+08:00"
+    notes: "7 requests dumped; before/after diff reports 0 field differences. Injected is_staff run reports 4 differences: users/me, project membership user.isStaff, workspace membership user.isStaff, comment createdBy.isStaff."
+    evidence: [ev:http-payload-diff]
+  - id: command:makemigrations-check
+    name: makemigrations --check
+    command: "python manage.py makemigrations --check"
+    cwd: src
+    status: not_run
+    last_run: null
+    notes: "CI check_migration job; requires DB. Not executed in this pass."
+    evidence: [ev:gitlab-ci]
+  - id: command:pre-commit
+    name: pre-commit
+    command: "pre-commit run --all-files"
+    cwd: "."
+    status: not_run
+    last_run: null
+    notes: "Runs whitespace/EOF, check-yaml, ruff, ruff-format, insert-license hooks."
+    evidence: [ev:precommit]
+  - id: command:ruff-lint
+    name: ruff lint
+    command: "ruff --select=I --fix"
+    cwd: src
+    status: not_run
+    last_run: null
+    notes: "Import-sorting lint; available via pre-commit (ruff not in python deps)."
+    evidence: [ev:precommit]
+  - id: command:ruff-format
+    name: ruff format
+    command: "ruff-format"
+    cwd: src
+    status: not_run
+    last_run: null
+    notes: "Formatter; available via pre-commit."
+    evidence: [ev:precommit]
+  - id: command:mypy
+    name: mypy
+    command: "mypy --config-file=.mypy.ini src"
+    cwd: "."
+    status: not_run
+    last_run: null
+    notes: "Strict config present but the pre-commit hook is commented out and no CI gate runs it."
+    evidence: [ev:mypy-ini, ev:precommit]
+  - id: command:compile-dep
+    name: compile-deps
+    command: "uv pip compile --output-file requirements/devel.txt requirements/devel.in && uv pip compile --output-file requirements/prod.txt requirements/prod.in"
+    cwd: buildrun/docker/tenzu/requirements
+    status: not_run
+    last_run: null
+    notes: "Dependency lock regeneration; not run in this pass."
+    evidence: [ev:taskfile]
+blockers:
+  - id: blocker:generic-install
+    kind: environment
+    severity: medium
+    description: "INSTALL.md documents an internal-only dev setup that assumes biru.ovh domain ownership and an OVH endpoint; generic local install is not yet documented."
+    evidence: [ev:install]
+  - id: blocker:test-db
+    kind: environment
+    severity: low
+    description: "Full pytest run requires a PostgreSQL database (addopts --create-db --reuse-db); CI provides postgres:17 service, local run needs Docker or local postgres."
+    evidence: [ev:gitlab-ci, ev:pytest-ini]
+  - id: blocker:secrets-required
+    kind: configuration
+    severity: medium
+    description: "Runtime requires unversioned secrets (secrets.env, caddy.env) plus SECRET_KEY and TOKENS__SIGNING_KEY; src/.env and src/dev.env are untracked working-tree files."
+    evidence: [ev:install, ev:git-status]
+  - id: blocker:mypy-not-gated
+    kind: quality-gate
+    severity: low
+    description: "mypy strict config exists but is not enforced by pre-commit (hook commented out) or CI."
+    evidence: [ev:mypy-ini, ev:precommit]
+  - id: blocker:integration-unit-ignored
+    kind: quality-gate
+    severity: low
+    description: "pytest addopts ignore tests/integration and tests/unit (33 unit + 9 integration modules), so the default CI test job does not run those suites."
+    evidence: [ev:pytest-ini]
+  - id: blocker:wip-untracked
+    kind: work-in-progress
+    severity: low
+    description: "Uncommitted WIP in working tree: LDAP/account settings (conf/auth.py, not wired), zh_Hans locale, and local .env files."
+    evidence: [ev:git-status]
+recommended_order:
+  - command:manage-check
+  - command:pytest-collect-only
+  - command:makemigrations-check
+  - command:pytest
+  - command:pytest-contract
+  - command:ruff-lint
+  - command:ruff-format
+  - command:pre-commit
+  - command:mypy
+  - command:compile-dep
