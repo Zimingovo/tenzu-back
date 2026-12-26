@@ -36,7 +36,7 @@ evidence:
     path: null
     symbol: null
     command: "grep -rln 'UserNestedSerializer\\|users.serializers' src/tests --include='*.py'"
-    observation: "Only the untracked src/tests/contracts/test_user_serialization_contract.py references UserNestedSerializer; no committed test asserts its field set."
+    observation: "Before 8070d3a no committed test asserted the field set; the characterization suite committed there now freezes C1/C2/C3 and the forbidden-field denylist."
     confidence: high
   - id: ev:contract-test
     kind: source
@@ -50,7 +50,7 @@ evidence:
     path: null
     symbol: null
     command: git status --short
-    observation: "src/tests/contracts/ is untracked, so the characterization coverage exists only in the working tree and is not yet committed."
+    observation: "src/tests/contracts/ is committed in 8070d3a (9 contract tests + 7 HTTP payload baseline tests)."
     confidence: high
 unknowns:
   - "The task statement's '8 import sites' is lower than the observed 13; the contract uses the observed count."
@@ -94,7 +94,7 @@ issues:
         order: 2
         action: "Commit src/tests/contracts/test_user_serialization_contract.py and its snapshots so the field-set, denylist, alias/encoding, and snapshot assertions run in CI."
         validation_ref: command:pytest-contract
-        notes: "The file already exists untracked; review before committing rather than editing."
+        notes: "Done in 8070d3a: the characterization tests were reviewed and committed before the refactor, and the HTTP payload baseline was added in the same commit."
       - id: stage:3-wire-to-ci
         order: 3
         action: "Confirm tests/contracts is collected by the default pytest run (not under the ignored tests/unit or tests/integration paths) and appears in the CI coverage report."

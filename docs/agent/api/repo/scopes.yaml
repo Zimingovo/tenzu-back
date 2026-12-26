@@ -50,10 +50,10 @@ evidence:
     path: null
     symbol: null
     command: "grep -rln 'from users.serializers.nested import UserNestedSerializer' src --include='*.py'"
-    observation: "13 modules import UserNestedSerializer (12 external consumers across stories/projects/notifications/comments/memberships/workspaces + 1 owner-internal users/serializers/__init__.py subclassing site)."
+    observation: "14 import sites: 12 external production consumers across stories/projects/notifications/comments/memberships/workspaces, 1 owner-internal users/serializers/__init__.py subclassing site, and the contract test itself."
     confidence: high
 unknowns:
-  - "The task statement claims 8 import sites, but grep observes 13; the 8 is treated as a stale or domain-level count."
+  - "The task statement claims 8 import sites, but grep observes 14; the 8 is treated as a stale or domain-level count."
 scopes:
   - id: scope:repo
     kind: repo

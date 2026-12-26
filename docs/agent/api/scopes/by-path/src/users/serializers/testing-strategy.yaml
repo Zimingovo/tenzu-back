@@ -43,7 +43,7 @@ evidence:
     path: null
     symbol: null
     command: git status --short
-    observation: "src/tests/contracts/ is untracked; coverage exists only in the working tree."
+    observation: "src/tests/contracts/ is committed in 8070d3a; coverage runs on every checkout with a PostgreSQL instance."
     confidence: high
   - id: ev:pytest-ini
     kind: config
@@ -60,8 +60,8 @@ test_structure:
     name: "User serialization contract suite"
     path: src/tests/contracts/test_user_serialization_contract.py
     scope: "Frozen field sets, forbidden-field denylist, camelCase aliases, UUIDB64 id encoding, and snapshot parity for UserNestedSerializer/UserSerializer/UserSearchSerializer."
-    count: 7
-    notes: "Present but untracked; uses UPDATE_SNAPSHOTS=1 to regenerate snapshots."
+    count: 9
+    notes: "Committed in 8070d3a; 9 tests (C1/C2/C3 field sets, forbidden fields, alias/encoding, two snapshots). Uses UPDATE_SNAPSHOTS=1 to regenerate snapshots."
     evidence: [ev:contract-test, ev:snapshots, ev:git-status-contract]
 quality_attribute_coverage:
   - attribute: security
@@ -81,7 +81,7 @@ quality_attribute_coverage:
     related_refs: [issue:user-nested-contract-uncovered]
 coverage_gaps:
   - id: gap:user-nested-field-set
-    description: "No committed test previously asserted UserNestedSerializer field set, aliases, id encoding, or forbidden-field denylist; the untracked contract suite closes this gap once committed."
+    description: "No test previously asserted UserNestedSerializer field set, aliases, id encoding, or forbidden-field denylist; the contract suite committed in 8070d3a closes this gap (9 passed in 10.669s on 2026-12-26)."
     evidence: [ev:git-status-contract]
     related_refs: [issue:user-nested-contract-uncovered, contract:user-nested-serializer]
 risk_to_test_priorities:
@@ -93,7 +93,7 @@ risk_to_test_priorities:
     plan_ref: testplan:user-serialization-contract
 known_blockers:
   - id: blocker:contract-suite-untracked
-    description: "src/tests/contracts/ is untracked; the characterization coverage is not committed or run in CI until staged."
+    description: "Resolved 2026-12-26: src/tests/contracts/ is committed (8070d3a). Remaining gap: CI still does not invoke it explicitly, only the default suite discovery."
     evidence: [ev:git-status-contract]
   - id: blocker:test-db
     description: "Running the contract suite requires a PostgreSQL test database (--create-db --reuse-db)."
@@ -102,7 +102,7 @@ operability_checks:
   - id: op-check:contract-tests
     name: "User serialization contract tests"
     command: "pytest tests/contracts/test_user_serialization_contract.py -q --ds=tests.settings_test"
-    expected: "7 tests pass; field sets, denylist, alias/encoding, and snapshots match the contract."
+    expected: "9 tests pass; field sets, denylist, alias/encoding, and snapshots match the contract. Observed 9 passed in 10.669s; with is_staff injected, 9 failed in 14.374s."
     evidence: [ev:contract-test]
 test_plans:
   - id: testplan:user-serialization-contract

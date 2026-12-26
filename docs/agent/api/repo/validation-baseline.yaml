@@ -94,7 +94,7 @@ evidence:
     path: null
     symbol: null
     command: git status --short
-    observation: "Untracked: src/.env, src/dev.env, src/configurations/conf/auth.py, src/locale/zh_Hans/."
+    observation: "2026-12-26 observed: working tree clean except untracked .venv314; the teacher-baseline note about src/.env, src/dev.env, src/locale/zh_Hans/ no longer holds on this machine."
     confidence: high
 unknowns:
   - "Full pytest execution status is not observed in this pass (requires a running PostgreSQL database)."
@@ -121,7 +121,7 @@ commands:
     command: "pytest . --cov --cov-report=xml:coverage-report.xml --cov-report=term --no-cov-on-fail --junitxml=pytest-report.xml --cov-config=.coveragerc"
     cwd: src
     status: failing
-    last_run: "2026-12-26T10:16:59+08:00"
+    last_run: "2026-12-26T10:39:01+08:00"
     notes: "Observed on PostgreSQL 17.12 (127.0.0.1:5432): 1572 collected, 21 failed, 1551 passed, 5 rerun in 320.44s. After the refactor the same suite collected 1579 (7 new HTTP baseline tests), 21 failed, 1558 passed in 286.09s, failure set identical to baseline. Failures cluster in storage/S3 (8), import_export (6), BlockNote (3), users repositories (2), feeds admin (1), emails (1)."
     evidence: [ev:gitlab-ci, ev:pytest-ini]
   - id: command:pytest-contract

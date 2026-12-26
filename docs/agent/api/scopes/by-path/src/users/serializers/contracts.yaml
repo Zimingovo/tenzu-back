@@ -41,7 +41,7 @@ evidence:
     path: null
     symbol: null
     command: "grep -rln 'from users.serializers.nested import UserNestedSerializer' src --include='*.py'"
-    observation: "13 modules import UserNestedSerializer: 12 external consumers plus the owner-internal users/serializers/__init__.py subclassing site."
+    observation: "14 import sites for UserNestedSerializer: 12 external production consumers, the owner-internal users/serializers/__init__.py subclassing site (UserSerializer, UserSearchSerializer), and the contract test itself."
     confidence: high
   - id: ev:user-model-fields
     kind: source
@@ -55,17 +55,27 @@ evidence:
     path: src/tests/contracts/test_user_serialization_contract.py
     symbol: null
     command: null
-    observation: "Untracked characterization test asserts the frozen field set (test_C1) and forbidden-field denylist (test_no_forbidden_field_exposed), plus alias/encoding and snapshot assertions."
+    observation: "Committed characterization suite (8070d3a) asserts the frozen field set (test_C1/C2/C3), the forbidden-field denylist, camelCase alias and UUIDB64 encoding, and two response snapshots; 9 passed in 10.669s on 2026-12-26T10:23:12+08:00."
     confidence: high
 unknowns:
-  - "The task statement says 8 import sites; grep observes 13 (12 external + 1 owner-internal). The 8 is recorded as a stale or domain-level count."
+  - "The task statement says 8 import sites; grep observes 14 (12 external production consumers + 1 owner-internal subclassing module + 1 contract test). The 8 is recorded as a stale or domain-level count."
   - "is_staff and email_verified are denylist guards that are not current User model fields; they are kept as future-proof denials."
-  - "No committed test asserts the field set today; the characterization test file is present but untracked."
+  - "Resolved 2026-12-26: the field set is now asserted by a committed test (8070d3a), 9 contract tests plus 7 HTTP payload baseline tests, 16 passed on this machine."
 contracts:
   - id: contract:user-nested-serializer
     kind: api-serialization-schema
     summary: "Cross-domain nested user embedding. UserNestedSerializer field set is frozen to id/username/full_name/color/email, aliased to camelCase (fullName), with id encoded as UUIDB64 and email typed EmailStr."
     owner: scope:src/users/serializers
+    clauses:
+      - id: contract:user-nested-serializer#C1
+        statement: "UserNestedSerializer 的字段集合冻结为 id/username/full_name/color/email，别名 camelCase，id 为 UUIDB64。"
+        test: "tests/contracts/test_user_serialization_contract.py::test_C1_user_nested_field_set_is_frozen"
+      - id: contract:user-nested-serializer#C2
+        statement: "UserSerializer 的字段集合等于 C1 加 lang；lang 由 Annotated[str, StringConstraints(to_lower=True)] 约束。"
+        test: "tests/contracts/test_user_serialization_contract.py::test_C2_user_serializer_field_set_is_frozen"
+      - id: contract:user-nested-serializer#C3
+        statement: "UserSearchSerializer 的字段集合等于 C1 加 user_is_member 与 user_has_pending_invitation，两者可为 null。"
+        test: "tests/contracts/test_user_serialization_contract.py::test_C3_user_search_serializer_field_set_is_frozen"
     consumers:
       - src/stories/stories/events/content.py
       - src/stories/stories/notifications/content.py
