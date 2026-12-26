@@ -80,7 +80,14 @@ evidence:
     path: src/tests/contracts/test_user_serialization_contract.py
     symbol: null
     command: null
-    observation: "Untracked characterization suite asserts UserNestedSerializer/UserSerializer/UserSearchSerializer field sets, forbidden-field denylist, aliases, id encoding, and snapshots."
+    observation: "Characterization suite asserts UserNestedSerializer/UserSerializer/UserSearchSerializer field sets, forbidden-field denylist, camelCase aliases, id B64 encoding, and two response snapshots. 9 tests, observed 9 passed in 10.669s on 2026-12-26T10:23:12+08:00."
+    confidence: high
+  - id: ev:http-payload-diff
+    kind: source
+    path: src/tests/contracts/test_http_payload_contract.py
+    symbol: null
+    command: null
+    observation: "HTTP-level payload baseline: 7 requests (users/me, users/me/delete-info, project detail, project memberships, workspace detail, workspace memberships, story comments) dumped as normalized response shapes; field-level diff by 证据/compare_payloads.py. Injected is_staff on UserNestedSerializer produced 4 field differences, restore produced 0."
     confidence: high
   - id: ev:git-status
     kind: command
@@ -113,18 +120,26 @@ commands:
     name: pytest
     command: "pytest . --cov --cov-report=xml:coverage-report.xml --cov-report=term --no-cov-on-fail --junitxml=pytest-report.xml --cov-config=.coveragerc"
     cwd: src
-    status: not_run
-    last_run: null
-    notes: "CI-configured; requires PostgreSQL (--create-db --reuse-db). Not executed in this pass."
+    status: failing
+    last_run: "2026-12-26T10:16:59+08:00"
+    notes: "Observed on PostgreSQL 17.12 (127.0.0.1:5432): 1572 collected, 21 failed, 1551 passed, 5 rerun in 320.44s. After the refactor the same suite collected 1579 (7 new HTTP baseline tests), 21 failed, 1558 passed in 286.09s, failure set identical to baseline. Failures cluster in storage/S3 (8), import_export (6), BlockNote (3), users repositories (2), feeds admin (1), emails (1)."
     evidence: [ev:gitlab-ci, ev:pytest-ini]
   - id: command:pytest-contract
     name: pytest user serialization contract
-    command: "pytest tests/contracts/test_user_serialization_contract.py -q --ds=tests.settings_test"
+    command: "pytest tests/contracts/test_user_serialization_contract.py -q --ds=tests.settings_test -n0"
     cwd: src
-    status: not_run
-    last_run: null
-    notes: "Characterization tests for contract:user-nested-serializer; requires PostgreSQL. Suite is untracked in the working tree."
+    status: passed
+    last_run: "2026-12-26T10:23:12+08:00"
+    notes: "9 passed in 10.669s on the baseline tree. Injecting `is_staff: bool = False` into UserNestedSerializer produced 9 failed in 14.374s; after restore the whole tests/contracts directory (9 contract + 7 HTTP baseline) is 16 passed."
     evidence: [ev:contract-test, ev:gitlab-ci]
+  - id: command:http-payload-diff
+    name: HTTP payload before/after diff
+    command: "HTTP_SNAPSHOT_DIR=证据/http-after pytest tests/contracts/test_http_payload_contract.py -q --ds=tests.settings_test -n0 && python3 证据/compare_payloads.py 证据/http-before 证据/http-after"
+    cwd: src
+    status: passed
+    last_run: "2026-12-26T10:38:00+08:00"
+    notes: "7 requests dumped; before/after diff reports 0 field differences. Injected is_staff run reports 4 differences: users/me, project membership user.isStaff, workspace membership user.isStaff, comment createdBy.isStaff."
+    evidence: [ev:http-payload-diff]
   - id: command:makemigrations-check
     name: makemigrations --check
     command: "python manage.py makemigrations --check"

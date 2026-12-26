@@ -16,7 +16,9 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 #
 # You can contact BIRU at ask@biru.sh
-from pydantic import constr
+from typing import Annotated
+
+from pydantic import StringConstraints
 
 from base.serializers import BaseSchema
 from ninja_jwt.schema import TokenObtainPairOutputSchema
@@ -33,10 +35,12 @@ from workspaces.workspaces.serializers.nested import WorkspaceNestedSerializer
 
 
 class UserSerializer(UserNestedSerializer):
-    lang: constr(to_lower=True)
+    # contract: user-serialization#C2
+    lang: Annotated[str, StringConstraints(to_lower=True)]
 
 
 class UserSearchSerializer(UserNestedSerializer):
+    # contract: user-serialization#C3
     user_is_member: bool | None = None
     user_has_pending_invitation: bool | None = None
 
